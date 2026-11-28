@@ -39,7 +39,7 @@ incremental y las decisiones técnicas deben ser comprensibles para el equipo.
   contener datos propios o de terceros. Hay tres familias: información con
   campos predefinidos, texto libre y comprobantes con imagen y metadatos.
   El tipo indica qué contiene una tarjeta y la categoría sirve para organizarla.
-  Ejemplo: tipo «Pago Móvil», categoría «Familia», título «Pago Móvil de mamá».
+  Ejemplo: tipo «Datos bancarios», categoría «Familia», título «Cuenta de mamá».
   Eliminar una categoría no debe eliminar sus tarjetas ni sus comprobantes.
 - Copiar un campo, copiar la tarjeta completa y compartir son acciones
   distintas. La copia completa es texto formateado; el título interno y la
@@ -65,7 +65,7 @@ incremental y las decisiones técnicas deben ser comprensibles para el equipo.
 
 | Situación | Resultado esperado |
 | --- | --- |
-| Me piden mis datos de Pago Móvil por chat | Encuentro mi tarjeta y comparto los datos desde el menú nativo. |
+| Me piden mis datos de Pago Móvil por chat | Encuentro mi tarjeta de Datos bancarios y comparto los datos de Pago Móvil desde el menú nativo. |
 | Voy a pagarle a un familiar, proveedor o comercio | Abro su tarjeta y copio los campos necesarios uno por uno para pegarlos en mi app bancaria. |
 | Un comercio me pide una dirección de entrega | Copio o comparto una dirección ya registrada. |
 | Un comercio me pide datos de facturación | Comparto nombre o razón social, identificación, dirección fiscal y los demás datos registrados. |
@@ -79,7 +79,7 @@ definición funcional.
 
 | Prioridad | Funcionalidades |
 | --- | --- |
-| Imprescindible | Crear, editar y eliminar tarjetas; persistirlas localmente; copiar el texto completo o campos individuales; compartir mediante el menú nativo. Plantillas: Pago Móvil, cuenta bancaria, dirección y texto libre. |
+| Imprescindible | Crear, editar y eliminar tarjetas; persistirlas localmente; copiar el texto completo o campos individuales; compartir mediante el menú nativo. Plantillas: datos bancarios, dirección y texto libre. |
 | Alta | Plantillas de otros medios de pago y facturación. Registrar comprobantes desde galería o cámara, conservar imágenes y metadatos, verlos y compartir sus imágenes. Favoritos, búsqueda y categorías. |
 
 Para la organización también se contemplan filtros, ordenamiento y acceso a
@@ -94,8 +94,7 @@ datos ni un contrato de formularios.
 
 | Plantilla | Campos propuestos |
 | --- | --- |
-| Pago Móvil | Título, banco (desde catálogo local), tipo y número de identificación, teléfono; titular y categoría opcionales. |
-| Cuenta bancaria | Título, banco, tipo y número de cuenta, titular, tipo y número de identificación; correo y categoría opcionales. |
+| Datos bancarios | Datos comunes y campos por modalidad. Véase la propuesta detallada abajo. |
 | Otros medios de pago | Título, medio (p. ej., Zelle o PayPal), correo/teléfono/identificador, titular, información adicional y categoría opcional. |
 | Dirección | Título, destinatario, dirección completa, referencia, teléfono, enlace de ubicación, instrucciones adicionales y categoría opcional. No se requiere integración inicial con mapas ni geolocalización. |
 | Facturación | Título, nombre o razón social, RIF o identificación, dirección fiscal, teléfono, correo y categoría opcional. |
@@ -106,10 +105,35 @@ datos ni un contrato de formularios.
 El registro de un comprobante debe ser rápido. El concepto ayuda a localizarlo
 sin OCR; los campos opcionales no deben bloquear el guardado.
 
+### Datos bancarios
+
+Una tarjeta, propia o de terceros, puede contener datos para transferencias,
+para Pago Móvil o para ambas modalidades. Los datos comunes se registran una
+sola vez.
+
+| Grupo | Campos propuestos |
+| --- | --- |
+| Comunes | Título de la tarjeta, banco, nombre del titular, tipo y número de identificación. |
+| Transferencia bancaria | Número y tipo de cuenta. |
+| Pago Móvil | Teléfono asociado a Pago Móvil. |
+| Adicionales | Correo electrónico y categoría. |
+
+Los campos de cada modalidad son condicionales. Por ejemplo, se podrá guardar
+el Pago Móvil de un tercero sin conocer su número de cuenta. La obligatoriedad
+definitiva, el catálogo de bancos y las validaciones se definirán en la
+siguiente fase. Aún no hay formulario ni esquema de persistencia para esta
+plantilla.
+
 ### Copiado y conservación de comprobantes
 
-El formato de texto se definirá con ejemplos. Una tarjeta de Pago Móvil podría
-compartirse así:
+Una tarjeta de Datos bancarios podrá ofrecer **Todos los datos bancarios**,
+**Solo datos de transferencia bancaria** y **Solo datos de Pago Móvil**, según
+los campos registrados. Estas opciones eligen el contenido de una misma
+tarjeta; el texto completo, los mensajes separados y el HTML interactivo son
+modalidades técnicas de envío con su estado de definición y validación previo.
+
+Por ejemplo, al elegir solo los datos de Pago Móvil, el texto podría verse así
+(datos ficticios):
 
 ```text
 Pago Móvil
@@ -118,9 +142,9 @@ Cédula: V-12345678
 Teléfono: 04120000000
 ```
 
-También se prevé poder copiar solo la identificación, el teléfono, el número de
-cuenta o el código del banco. Los campos y formatos exactos por plantilla están
-pendientes de aprobación.
+Se mantiene la copia individual del código bancario, la identificación, el
+número de cuenta, el teléfono y otros campos pertinentes. Los campos y
+formatos exactos del contenido compartido siguen pendientes de aprobación.
 
 Una captura bancaria existente entra por la galería, igual que cualquier otra
 imagen. Si se borra la imagen original de la galería, el comprobante guardado
@@ -138,14 +162,18 @@ Los mockups son referencias; cualquier discrepancia con requisitos confirmados
 debe resolverse antes de implementar. El equipo proporcionó el icono de
 MeloPego para el lanzador de Android.
 
-La navegación inferior inicial tiene **Inicio**, **Tarjetas**, **Comprobantes**
-y **Ajustes**. Para futuras fases se propone una acción destacada para crear un
-registro y dar prioridad a favoritos, búsqueda y accesos rápidos en Inicio.
+La navegación inferior tiene **Inicio**, **Tarjetas**, **Comprobantes** y
+**Ajustes**. El único estado disponible de Inicio es el vacío; su acción
+**Crear primer registro** abre un selector independiente con seis plantillas,
+en este orden: Datos bancarios, Otros medios de pago, Dirección, Datos de
+facturación, Texto libre y Comprobante. Todas se muestran como «Próximamente».
+Datos bancarios será la primera en habilitarse. Favoritos, búsqueda y accesos
+rápidos se evaluarán para el Inicio con registros.
 
 | Flujo | Inventario preliminar |
 | --- | --- |
 | Primer ingreso | Splash, inicio vacío, selector de plantilla. |
-| Registro | Formularios de las seis plantillas de tarjetas, comprobante y categoría; selector de cámara o galería. |
+| Registro | Formularios de las cinco plantillas de tarjetas, comprobante y categoría; selector de cámara o galería. |
 | Consulta | Inicio con datos, listas y detalles de tarjetas y comprobantes, visor ampliado de imagen. |
 | Uso | Menú de modalidades de compartir, confirmación de copiado y menú nativo del sistema. |
 | Organización | Resultados de búsqueda, filtros y ordenamiento, menú de acciones, confirmación de eliminación, administración de categorías. |
@@ -202,8 +230,8 @@ selectores pueden ser diálogos u hojas inferiores.
 
 ## Siguiente etapa recomendada
 
-Realizar una sesión breve de definición funcional y UX de **Pago Móvil** como
-primer incremento propuesto. Recorrer con datos ficticios cómo se crea una
+Realizar una sesión breve de definición funcional y UX de **Datos bancarios**
+como primer incremento de negocio. Recorrer con datos ficticios cómo se crea una
 tarjeta desde el inicio vacío, se recupera después de reabrir, se copia un
 campo, se copia el conjunto y se abre el menú nativo para compartirlo. Revisar
 también cómo se edita o elimina desde el mismo recorrido. Salir de la sesión con

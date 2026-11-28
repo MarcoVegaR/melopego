@@ -1,9 +1,11 @@
 # MeloPego
 
 Aplicación móvil para guardar, organizar y compartir información de uso
-frecuente. Se desarrolla como proyecto de aprendizaje con Flutter. Esta etapa
-ofrece la navegación y los estados iniciales; los flujos del MVP llegarán en
-incrementos posteriores.
+frecuente. Se desarrolla como proyecto de aprendizaje con Flutter. El flujo
+inicial incluye el splash nativo, Inicio vacío y el selector de plantillas.
+El selector muestra seis plantillas como próximas. **Datos bancarios** reúne
+los datos para transferencias y Pago Móvil en una sola tarjeta. Todavía no se
+pueden guardar registros.
 
 ## Preparar el entorno
 
@@ -37,8 +39,8 @@ flutter build apk --debug
 ```
 
 `flutter test` no necesita un dispositivo. Las pruebas de `integration_test/`
-ejecutan en Android la navegación y una escritura/lectura real de SQLite en
-una base aislada. El APK debug se genera en
+ejecutan en Android el flujo de selección, la navegación inferior y una
+escritura/lectura real de SQLite en una base aislada. El APK debug se genera en
 `build/app/outputs/flutter-apk/app-debug.apk`.
 
 ## Código y CI

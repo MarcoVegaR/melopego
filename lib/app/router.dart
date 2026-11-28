@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/cards/presentation/cards_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/receipts/presentation/receipts_screen.dart';
+import '../features/records/presentation/template_selection_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 
 const _destinations = [
@@ -29,7 +30,9 @@ const _destinations = [
 ];
 
 GoRouter createRouter() {
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     routes: [
       ShellRoute(
         builder: (context, state, child) {
@@ -84,6 +87,11 @@ GoRouter createRouter() {
                 NoTransitionPage(key: state.pageKey, child: const HomeScreen()),
             // Inicio queda debajo del destino activo para el botón Atrás.
             routes: [
+              GoRoute(
+                path: 'records/new',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) => const TemplateSelectionScreen(),
+              ),
               GoRoute(
                 path: 'cards',
                 pageBuilder: (context, state) => NoTransitionPage(

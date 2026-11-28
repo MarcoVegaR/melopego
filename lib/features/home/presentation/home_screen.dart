@@ -1,16 +1,105 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../../../core/widgets/empty_state.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const EmptyState(
-      icon: Icons.folder_open_outlined,
-      title: 'Tus datos, siempre a mano',
-      description: 'Todavía no hay información registrada.',
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _OrganizedCards(),
+                      const SizedBox(height: 28),
+                      Text(
+                        'Tus datos, siempre a mano',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Guarda tu información frecuente y compártela en segundos.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      FilledButton.icon(
+                        onPressed: () => context.go('/records/new'),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Crear primer registro'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OrganizedCards extends StatelessWidget {
+  const _OrganizedCards();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    const radius = BorderRadius.all(Radius.circular(16));
+
+    return SizedBox(
+      width: 132,
+      height: 100,
+      child: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 16,
+            bottom: 16,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: radius,
+                border: Border.all(color: colors.outlineVariant),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 16,
+            left: 16,
+            right: 0,
+            bottom: 0,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: radius,
+              ),
+              child: Icon(
+                Icons.snippet_folder_outlined,
+                size: 36,
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

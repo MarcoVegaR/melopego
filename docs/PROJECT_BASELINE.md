@@ -46,6 +46,11 @@ Se retiró `cupertino_icons` porque el scaffold no usa esos iconos. Se versiona
 `/cards`, `/receipts` y `/settings` sin apilar el historial de pestañas. Inicio
 es la ruta padre: Atrás desde otro destino vuelve a Inicio; desde Inicio el
 sistema puede salir de la app. La ruta desconocida ofrece volver al inicio.
+`/records/new` es hija de Inicio y se presenta en el navegador raíz, por
+encima de la barra inferior. Atrás cierra el selector y restaura Inicio.
+La lista de plantillas es estática; cada opción solo estará habilitada cuando
+tenga una ruta real. Las seis están pendientes. El identificador `bankDetails`
+representa tanto transferencias como Pago Móvil.
 
 El tema claro Material 3 concentra los colores y estilos en
 `lib/app/theme/app_theme.dart`: violeta `#7C3AED`, violeta presionado
@@ -56,6 +61,10 @@ del sistema. Los estados vacíos tienen una superficie desplazable con un icono
 violeta, un título y una explicación breve. El contraste calculado es 5,70:1
 para blanco sobre el violeta principal y 5,78:1 para texto secundario
 sobre el fondo general (objetivo mínimo de 4,5:1 para texto normal).
+El Inicio vacío usa una composición centrada de tarjetas superpuestas y una
+sola acción principal. El contenido puede desplazarse si el espacio o el tamaño
+de letra lo requieren. El selector usa filas Material con iconos y estado
+«Próximamente» legible; no anuncia navegación hacia pantallas sin implementar.
 
 ## Persistencia
 
@@ -86,9 +95,16 @@ Se conservan los scripts y el JAR del wrapper en Git para reproducir el build
 desde un clon. No hay firma de producción. Los directorios de otras
 plataformas conservan la plantilla y no reciben soporte.
 
-Los widget tests cubren arranque, estados vacíos, selección, Atrás y rutas
-desconocidas. Las pruebas de integración arrancan el scaffold y verifican
-escritura, lectura tras reabrir y limpieza de un archivo SQLite independiente,
+El splash usa `LaunchTheme`: en API 24–30 centra el logo en el fondo de la
+ventana y desde API 31 usa la API nativa SplashScreen. El fondo `#FAFAFA`
+coincide con el tema claro de Flutter. El recurso `splash_logo.png` añade
+margen transparente al logotipo para respetar la máscara de Android. No
+requiere un paquete ni espera artificial y debe comprobarse en arranque en frío.
+
+Los widget tests cubren Inicio, selector y orden de plantillas, navegación,
+rutas desconocidas y una pantalla compacta con texto ampliado. Las pruebas de
+integración verifican el flujo inicial en Android y la escritura, lectura tras
+reabrir y limpieza de un archivo SQLite independiente,
 sin tablas de negocio. Todavía no hay lógica de negocio que justifique pruebas
 unitarias. Los comandos están en el [README](../README.md).
 
@@ -101,7 +117,8 @@ otra vez en cada push a `main`; el APK debug se guarda como artefacto.
 
 ## Pendientes
 
-- Definir el primer flujo de negocio y sus criterios de aceptación; el
-  scaffold solo muestra estados iniciales.
+- Definir y aprobar el formulario de Datos bancarios y su primera migración
+  SQLite: una tarjeta con datos comunes y una o ambas modalidades.
+  Inicio seguirá mostrando solo el estado vacío hasta que existan registros.
 - Aprobar el ID Android y la firma antes de distribuir. Evaluar la política de
   respaldos del sistema antes de guardar información personal.

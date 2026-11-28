@@ -1,0 +1,115 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+enum _RecordTemplate {
+  bankDetails(
+    'Datos bancarios',
+    'Transferencias bancarias y Pago Móvil.',
+    Icons.account_balance_outlined,
+    route: null,
+  ),
+  otherPayments(
+    'Otros medios de pago',
+    'Zelle, PayPal y otros servicios.',
+    Icons.account_balance_wallet_outlined,
+    route: null,
+  ),
+  address(
+    'Dirección',
+    'Casa, trabajo o delivery.',
+    Icons.place_outlined,
+    route: null,
+  ),
+  billing(
+    'Datos de facturación',
+    'Información personal o comercial.',
+    Icons.description_outlined,
+    route: null,
+  ),
+  freeText(
+    'Texto libre',
+    'Textos, enlaces e información frecuente.',
+    Icons.notes_outlined,
+    route: null,
+  ),
+  receipt(
+    'Comprobante',
+    'Imágenes de tus pagos.',
+    Icons.receipt_long_outlined,
+    route: null,
+  );
+
+  const _RecordTemplate(
+    this.title,
+    this.description,
+    this.icon, {
+    required this.route,
+  });
+
+  final String title;
+  final String description;
+  final IconData icon;
+  final String? route;
+}
+
+class TemplateSelectionScreen extends StatelessWidget {
+  const TemplateSelectionScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nuevo registro')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '¿Qué deseas guardar?',
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Selecciona el tipo de información que deseas registrar.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (final template in _RecordTemplate.values) ...[
+              ListTile(
+                enabled: template.route != null,
+                onTap: template.route == null
+                    ? null
+                    : () => context.push(template.route!),
+                leading: Icon(template.icon, color: colors.onPrimaryContainer),
+                title: Text(
+                  template.title,
+                  style: TextStyle(color: colors.onSurface),
+                ),
+                subtitle: Text(
+                  template.route == null
+                      ? '${template.description}\nPróximamente'
+                      : template.description,
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+                minVerticalPadding: 8,
+              ),
+              if (template != _RecordTemplate.values.last)
+                const Divider(height: 1),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

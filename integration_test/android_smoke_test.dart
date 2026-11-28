@@ -13,13 +13,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('MeloPego'), findsOneWidget);
-    expect(find.text('Todavía no hay información registrada.'), findsOneWidget);
+    expect(find.text('Tus datos, siempre a mano'), findsOneWidget);
+    await tester.tap(find.text('Crear primer registro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nuevo registro'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    for (final label in [
+      'Datos bancarios',
+      'Otros medios de pago',
+      'Dirección',
+      'Datos de facturación',
+      'Texto libre',
+      'Comprobante',
+    ]) {
+      final option = find.text(label);
+      await tester.scrollUntilVisible(option, 160);
+      expect(option.hitTestable(), findsOneWidget);
+    }
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Crear primer registro'), findsOneWidget);
     final bar = find.byType(NavigationBar);
     for (final (index, label, text) in [
       (1, 'Tarjetas', 'Aún no hay tarjetas'),
       (2, 'Comprobantes', 'Aún no hay comprobantes'),
       (3, 'Ajustes', 'MeloPego'),
-      (0, 'Inicio', 'Todavía no hay información registrada.'),
+      (0, 'Inicio', 'Tus datos, siempre a mano'),
     ]) {
       await tester.tap(find.descendant(of: bar, matching: find.text(label)));
       await tester.pumpAndSettle();
