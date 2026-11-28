@@ -1,30 +1,57 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:melopego/main.dart';
+import 'package:melopego/app/app.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Inicio muestra la identidad y los cuatro destinos', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MeloPegoApp());
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('MeloPego'), findsOneWidget);
+    expect(find.text('Todavía no hay información registrada.'), findsOneWidget);
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(
+      bar.destinations.map((widget) => (widget as NavigationDestination).label),
+      ['Inicio', 'Tarjetas', 'Comprobantes', 'Ajustes'],
+    );
+    expect(bar.selectedIndex, 0);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('Cambia de destino y Atrás vuelve al inicio', (tester) async {
+    await tester.pumpWidget(const MeloPegoApp());
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    final bar = find.byType(NavigationBar);
+    for (final (index, label, text) in [
+      (1, 'Tarjetas', 'Aún no hay tarjetas'),
+      (2, 'Comprobantes', 'Aún no hay comprobantes'),
+      (3, 'Ajustes', 'MeloPego'),
+    ]) {
+      await tester.tap(find.descendant(of: bar, matching: find.text(label)));
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+      expect(tester.widget<NavigationBar>(bar).selectedIndex, index);
+    }
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Todavía no hay información registrada.'), findsOneWidget);
+    expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
+  });
+
+  testWidgets('Una ruta desconocida ofrece volver al inicio', (tester) async {
+    await tester.pumpWidget(const MeloPegoApp());
+    await tester.pumpAndSettle();
+
+    GoRouter.of(tester.element(find.byType(NavigationBar))).go('/desconocida');
+    await tester.pumpAndSettle();
+    expect(find.text('Página no encontrada'), findsOneWidget);
+
+    await tester.tap(find.text('Volver al inicio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Todavía no hay información registrada.'), findsOneWidget);
   });
 }

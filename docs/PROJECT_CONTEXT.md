@@ -1,4 +1,4 @@
-# Melopego — contexto del producto
+# MeloPego — contexto del producto
 
 ## Problema, objetivo y público
 
@@ -7,14 +7,14 @@ entre chats, notas, mensajes destacados, fotos, capturas y documentos. Cada vez
 que alguien pide unos datos, la persona tiene que encontrarlos, verificar que son
 los correctos y volver a la conversación para enviarlos.
 
-Melopego busca acortar ese recorrido: registrar, organizar, encontrar, copiar y
+MeloPego busca acortar ese recorrido: registrar, organizar, encontrar, copiar y
 compartir datos frecuentes desde una app móvil. **Guárdalo una vez. Compártelo
 cuando quieras.**
 
 El producto nace en Venezuela, para público general, con Venezuela como primer
 mercado y el español como idioma inicial. Debe poder adaptarse a otros mercados
 sin quedar técnicamente atado a las convenciones venezolanas. La aplicación se
-llama **Melopego** y su eslogan provisional es **Tus datos, siempre a mano**.
+llama **MeloPego** y su eslogan provisional es **Tus datos, siempre a mano**.
 
 El equipo busca aprender a desarrollar una aplicación móvil completa, desde la
 concepción hasta la publicación, y construir una utilidad cotidiana con
@@ -28,6 +28,13 @@ incremental y las decisiones técnicas deben ser comprensibles para el equipo.
   deben persistir al cerrar y volver a abrir. El envío requiere conexión si la
   aplicación de destino la necesita. No se requiere backend propio, API remota,
   cuenta de usuario ni inicio de sesión.
+- Android es la única plataforma soportada inicialmente. El proyecto técnico
+  se llama `melopego` y se versiona en [GitHub](https://github.com/MarcoVegaR/melopego),
+  con `main` como rama principal y GitHub Actions para CI.
+- La base técnica usa Feature-first simplificada, estado nativo de Flutter,
+  GoRouter, SQLite mediante `sqflite` y Material Design 3 con tema claro Violet
+  inspirado en shadcn/ui. Consulta [la línea base técnica](PROJECT_BASELINE.md)
+  para ver cómo se aplican estas decisiones.
 - La unidad conceptual es la **tarjeta**, identificada por título y tipo. Puede
   contener datos propios o de terceros. Hay tres familias: información con
   campos predefinidos, texto libre y comprobantes con imagen y metadatos.
@@ -124,16 +131,15 @@ relativa al archivo. Se evita usar BLOB en SQLite, depender de la ruta de la
 galería o usar caché o temporales como ubicación definitiva. Si se optimizan
 imágenes, deben conservar su legibilidad.
 
-## Propuestas de experiencia y diseño
+## Experiencia y diseño
 
-Material Design 3 es la referencia propuesta. La identidad preliminar usa
-azules, turquesa y fondos claros. Los mockups son referencias; cualquier
-discrepancia con requisitos confirmados debe resolverse antes de implementar.
+La base visual usa superficies claras, bordes discretos y violeta como acento.
+Los mockups son referencias; cualquier discrepancia con requisitos confirmados
+debe resolverse antes de implementar. El logotipo comercial sigue pendiente.
 
-Se propone navegación inferior con **Inicio**, **Tarjetas**, **Comprobantes** y
-**Configuración**, más una acción destacada para crear un registro. El inicio
-priorizaría favoritos, búsqueda y accesos rápidos. La navegación final y la
-identidad visual se definirán con el equipo.
+La navegación inferior inicial tiene **Inicio**, **Tarjetas**, **Comprobantes**
+y **Ajustes**. Para futuras fases se propone una acción destacada para crear un
+registro y dar prioridad a favoritos, búsqueda y accesos rápidos en Inicio.
 
 | Flujo | Inventario preliminar |
 | --- | --- |
@@ -154,9 +160,8 @@ selectores pueden ser diálogos u hojas inferiores.
 | --- | --- | --- |
 | 1 | Producto | Elegir el primer flujo completo y sus criterios de aceptación. Acordar campos, obligatoriedad, validaciones, formato de copiado y qué datos se comparten para la primera plantilla. Definir cómo mantener el catálogo local de bancos cuando corresponda. |
 | 2 | UX/UI | Validar el recorrido desde el inicio vacío hasta crear, localizar, copiar y compartir una tarjeta. Decidir acciones principales, confirmaciones, navegación inicial y cómo probar el flujo con el equipo. |
-| 3 | Configuración técnica | Acordar la base compartida de Flutter/Dart, el entorno Android y el dispositivo o emulador de prueba, y cómo versionar el proyecto. Android es la plataforma inicial propuesta; la compatibilidad con iOS se verificará cuando corresponda. |
-| 4 | Arquitectura | Elegir persistencia local (SQLite es candidata), librerías, modelo físico, gestión de estado, patrón y estructura de directorios según las necesidades del primer flujo. Evaluar el almacenamiento privado de imágenes antes de implementar comprobantes. |
-| 5 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir categorías predefinidas o personalizadas, filtros, ordenamiento y recientes; alcance de comprobantes; identidad visual; identificadores y firma de distribución; política de copias automáticas del SO. |
+| 3 | Arquitectura | Definir el modelo físico y la primera migración SQLite según las necesidades del primer flujo. Evaluar el almacenamiento privado de imágenes antes de implementar comprobantes. |
+| 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir categorías predefinidas o personalizadas, filtros, ordenamiento y recientes; alcance de comprobantes; logotipo; identificador y firma de distribución de Android; política de copias automáticas del SO. |
 
 ## Funcionalidades pendientes de validación técnica
 
@@ -166,7 +171,7 @@ selectores pueden ser diálogos u hojas inferiores.
   pulsaciones, uso indebido de accesibilidad ni control no autorizado de
   WhatsApp. No incorporar la modalidad sin validación y aprobación.
 - **Tarjeta HTML autónoma.** Evaluar en Android e iOS si el receptor puede abrir
-  un archivo local, sin servidor ni Melopego, y copiar campos con sus botones.
+  un archivo local, sin servidor ni MeloPego, y copiar campos con sus botones.
   Los visores, navegadores y mensajería pueden bloquear JavaScript o el acceso
   al portapapeles. No implementar hasta que el equipo confirme la viabilidad.
 
@@ -178,7 +183,7 @@ selectores pueden ser diálogos u hojas inferiores.
 | Cámara y galería difieren por sistema y versión; un archivo devuelto puede ser temporal. | Comprobar permisos mínimos, cancelación, persistencia de la copia al reiniciar y accesibilidad después de borrar el original. |
 | La copia de la imagen y la escritura de sus metadatos pueden fallar por separado. | Diseñar altas y borrados que no dejen registros sin imagen ni archivos huérfanos. Considerar interrupciones, falta de espacio y legibilidad. |
 | Los datos personales pueden salir del espacio privado al copiar, compartir o mediante los respaldos del SO. | Revisar contenido compartido, comportamiento del portapapeles y alcance real de las copias del sistema; evitar logs con datos personales. |
-| Android e iOS pueden comportarse de forma distinta. | Validar integraciones móviles en cada plataforma en su etapa; la presencia de carpetas de plataforma no confirma compatibilidad funcional. |
+| Los mecanismos del sistema pueden variar según la versión de Android; iOS podría diferir si se incorpora en el futuro. | Validar las integraciones en Android. La presencia de carpetas de otras plataformas no implica soporte. |
 
 ## Fuera del alcance inicial
 
@@ -194,18 +199,6 @@ selectores pueden ser diálogos u hojas inferiores.
 - Widgets en la pantalla de inicio del dispositivo, suscripciones, publicidad,
   analítica remota y notificaciones push.
 
-## Punto de partida del proyecto
-
-La inspección inicial encontró la plantilla del contador en `lib/main.dart` y su
-prueba en `test/widget_test.dart`, sin funcionalidad de Melopego. Existen carpetas
-para Android, iOS, Linux, macOS, Windows y web. El SDK local registra Flutter
-3.50.1 estable y Dart 3.14.0. `pubspec.yaml` exige Dart `^3.14.0` y declara
-`material_ui` como parte de la plantilla del SDK instalado. El nombre técnico
-actual es `melopego` y los identificadores de Android e iOS son de ejemplo
-(`com.example.melopego`). No se detectó un repositorio Git en el directorio ni
-en sus padres. No se ejecutaron análisis estático, compilaciones ni pruebas
-durante la inspección.
-
 ## Siguiente etapa recomendada
 
 Realizar una sesión breve de definición funcional y UX de **Pago Móvil** como
@@ -214,5 +207,5 @@ tarjeta desde el inicio vacío, se recupera después de reabrir, se copia un
 campo, se copia el conjunto y se abre el menú nativo para compartirlo. Revisar
 también cómo se edita o elimina desde el mismo recorrido. Salir de la sesión con
 bocetos sencillos, reglas de campos, ejemplos de texto compartido y criterios de
-aceptación. Acordar después la configuración técnica y la persistencia
-necesarias para ese incremento antes de autorizar código.
+aceptación. Acordar después el esquema y la primera migración SQLite que
+necesite ese incremento antes de autorizar código.
