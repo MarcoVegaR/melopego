@@ -1,11 +1,24 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../cards/data/bank_cards_store.dart';
+import '../../cards/presentation/bank_cards_content.dart';
+
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.store});
+
+  final BankCardsStore store;
 
   @override
   Widget build(BuildContext context) {
+    return BankCardsContent(
+      store: store,
+      builder: (cards) =>
+          cards.isEmpty ? _buildEmpty(context) : const _HomeWithCards(),
+    );
+  }
+
+  Widget _buildEmpty(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -50,6 +63,40 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HomeWithCards extends StatelessWidget {
+  const _HomeWithCards();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(
+            'Tus registros',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Consulta tus datos bancarios guardados o crea otro registro.',
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () => context.go('/cards'),
+            icon: const Icon(Icons.credit_card),
+            label: const Text('Ver tarjetas'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => context.go('/records/new'),
+            icon: const Icon(Icons.add),
+            label: const Text('Nuevo registro'),
+          ),
+        ],
       ),
     );
   }

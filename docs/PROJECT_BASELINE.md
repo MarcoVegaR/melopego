@@ -11,7 +11,7 @@ lib/
     widgets/                      Estado vacío compartido
   features/
     home/presentation/
-    cards/presentation/
+    cards/{data,domain,presentation}/
     receipts/presentation/
     settings/presentation/
 test/                             Widget tests
@@ -22,10 +22,11 @@ android/                          Proyecto Android y Gradle Wrapper
 
 Feature-first agrupa el código que cambia por la misma razón. Cuando una
 funcionalidad necesite persistencia propia, puede incorporar su acceso a datos
-dentro de su carpeta y usar la apertura compartida. El scaffold usa widgets
-sin estado para las pantallas y un `StatefulWidget` para el ciclo de vida del
-router. La selección se deriva de la ruta; no hay un segundo estado de pestaña
-ni un gestor global.
+dentro de su carpeta y usar la apertura compartida. Datos bancarios agrupa el
+catálogo y reglas en `domain`, consultas en `data` y pantallas en `presentation`.
+`BankCardsStore` usa `ChangeNotifier` y se pasa al construir el router; Inicio,
+Tarjetas y Detalle consultan la misma lista y se refrescan tras cada escritura.
+El formulario mantiene su estado local. La pestaña activa se deriva de la ruta.
 
 ## Dependencias
 
@@ -49,8 +50,14 @@ sistema puede salir de la app. La ruta desconocida ofrece volver al inicio.
 `/records/new` es hija de Inicio y se presenta en el navegador raíz, por
 encima de la barra inferior. Atrás cierra el selector y restaura Inicio.
 La lista de plantillas es estática; cada opción solo estará habilitada cuando
-tenga una ruta real. Las seis están pendientes. El identificador `bankDetails`
-representa tanto transferencias como Pago Móvil.
+tenga una ruta real. `bankDetails` es la única habilitada y representa tanto
+transferencias como Pago Móvil. Las otras cinco siguen pendientes.
+
+`/records/new/bank-details` abre el formulario; `/cards/:id` presenta el
+detalle y `/cards/:id/edit` reutiliza el formulario precargado. Tras guardar
+se muestra el detalle, y tras eliminar se vuelve a Tarjetas. El formulario
+confirma el descarte si hay cambios sin guardar. Inicio muestra el estado
+vacío o los accesos a Tarjetas y Nuevo registro según la lista real.
 
 El tema claro Material 3 concentra los colores y estilos en
 `lib/app/theme/app_theme.dart`: violeta `#7C3AED`, violeta presionado
@@ -70,16 +77,19 @@ de letra lo requieren. El selector usa filas Material con iconos y estado
 
 `openAppDatabase()` abre `melopego.db` en el directorio privado que resuelve
 `sqflite`. La apertura es diferida: solo se llama cuando una funcionalidad
-requiere datos. El esquema arranca en versión **1**, sin tablas de negocio.
+requiere datos. El esquema está en versión **2**: `onUpgrade` crea
+`bank_cards` tanto desde la versión 1 como en una instalación nueva.
+La migración agrega la tabla sin borrar ni reescribir la base anterior.
 `sqflite` conserva una única conexión por ruta mientras está abierta (su
 comportamiento por defecto); no se añade un gestor de conexiones.
 
-Cuando se apruebe el primer esquema, aumenta la versión y añade un
-`onUpgrade` con pasos acumulativos según la versión anterior. `sqflite` llama
-a ese mismo callback con versión anterior `0` para una instalación nueva si
-no se define `onCreate`. Usa la conexión del callback (que ya se ejecuta en
-transacción), conserva los datos y prueba tanto la creación limpia como la
-actualización desde una versión anterior. No elimines la base para migrarla.
+La tabla incluye un ID entero, código bancario, tipo y número de documento,
+teléfono, número y tipo de cuenta, titular, alias y fechas de creación y
+modificación (milisegundos desde epoch). Los identificadores bancarios se
+guardan como texto; los campos opcionales ausentes son `NULL`. No hay tabla de
+bancos ni restricción de unicidad sobre los datos del titular. Las escrituras
+son parametrizadas y la edición conserva el ID y la fecha de creación. Para
+futuras migraciones se añaden pasos acumulativos dentro de `onUpgrade`.
 
 ## Android, pruebas y CI
 
@@ -101,12 +111,12 @@ coincide con el tema claro de Flutter. El recurso `splash_logo.png` añade
 margen transparente al logotipo para respetar la máscara de Android. No
 requiere un paquete ni espera artificial y debe comprobarse en arranque en frío.
 
-Los widget tests cubren Inicio, selector y orden de plantillas, navegación,
-rutas desconocidas y una pantalla compacta con texto ampliado. Las pruebas de
-integración verifican el flujo inicial en Android y la escritura, lectura tras
-reabrir y limpieza de un archivo SQLite independiente,
-sin tablas de negocio. Todavía no hay lógica de negocio que justifique pruebas
-unitarias. Los comandos están en el [README](../README.md).
+Las pruebas unitarias cubren búsqueda, integridad del catálogo y validaciones.
+Los widget tests conservan las comprobaciones de la navegación inicial y
+añaden formulario, selector bancario, modalidades, edición y eliminación.
+La integración en Android cubre Inicio, migración de SQLite y el ciclo
+crear–reabrir–editar–eliminar con archivos temporales independientes de la
+base real. Los comandos están en el [README](../README.md).
 
 El workflow [`ci.yml`](../.github/workflows/ci.yml) usa Ubuntu 24.04 y el
 mismo Flutter estable que el entorno local. CI usa JDK 21 Temurin en lugar del
@@ -117,8 +127,6 @@ otra vez en cada push a `main`; el APK debug se guarda como artefacto.
 
 ## Pendientes
 
-- Definir y aprobar el formulario de Datos bancarios y su primera migración
-  SQLite: una tarjeta con datos comunes y una o ambas modalidades.
-  Inicio seguirá mostrando solo el estado vacío hasta que existan registros.
+- Definir el flujo de copiado y de uso compartido de una tarjeta bancaria.
 - Aprobar el ID Android y la firma antes de distribuir. Evaluar la política de
   respaldos del sistema antes de guardar información personal.

@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/cards/data/bank_cards_store.dart';
+import '../features/cards/presentation/bank_card_form.dart';
+import '../features/cards/presentation/bank_card_screen.dart';
 import '../features/cards/presentation/cards_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/receipts/presentation/receipts_screen.dart';
@@ -29,7 +32,7 @@ const _destinations = [
   ),
 ];
 
-GoRouter createRouter() {
+GoRouter createRouter(BankCardsStore bankCards) {
   final rootNavigatorKey = GlobalKey<NavigatorState>();
   return GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -83,21 +86,51 @@ GoRouter createRouter() {
         routes: [
           GoRoute(
             path: '/',
-            pageBuilder: (context, state) =>
-                NoTransitionPage(key: state.pageKey, child: const HomeScreen()),
+            pageBuilder: (context, state) => NoTransitionPage(
+              key: state.pageKey,
+              child: HomeScreen(store: bankCards),
+            ),
             // Inicio queda debajo del destino activo para el botón Atrás.
             routes: [
               GoRoute(
                 path: 'records/new',
                 parentNavigatorKey: rootNavigatorKey,
                 builder: (context, state) => const TemplateSelectionScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'bank-details',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => BankCardForm(store: bankCards),
+                  ),
+                ],
               ),
               GoRoute(
                 path: 'cards',
                 pageBuilder: (context, state) => NoTransitionPage(
                   key: state.pageKey,
-                  child: const CardsScreen(),
+                  child: CardsScreen(store: bankCards),
                 ),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => BankCardScreen(
+                      store: bankCards,
+                      id: int.tryParse(state.pathParameters['id']!),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) => BankCardScreen(
+                          store: bankCards,
+                          id: int.tryParse(state.pathParameters['id']!),
+                          editing: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
               GoRoute(
                 path: 'receipts',

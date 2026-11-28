@@ -6,11 +6,13 @@ class EmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String description;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +55,13 @@ class EmptyState extends StatelessWidget {
                           color: colors.onSurfaceVariant,
                         ),
                       ),
+                      if (action case final button?) ...[
+                        const SizedBox(height: 16),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: button,
+                        ),
+                      ],
                     ],
                   ),
                 ),

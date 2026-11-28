@@ -2,10 +2,9 @@
 
 Aplicación móvil para guardar, organizar y compartir información de uso
 frecuente. Se desarrolla como proyecto de aprendizaje con Flutter. El flujo
-inicial incluye el splash nativo, Inicio vacío y el selector de plantillas.
-El selector muestra seis plantillas como próximas. **Datos bancarios** reúne
-los datos para transferencias y Pago Móvil en una sola tarjeta. Todavía no se
-pueden guardar registros.
+inicial incluye el splash nativo, Inicio y el selector de seis plantillas.
+**Datos bancarios** es la única plantilla disponible: permite guardar, consultar,
+editar y eliminar tarjetas para transferencias, Pago Móvil o ambas modalidades.
 
 ## Preparar el entorno
 
@@ -39,8 +38,8 @@ flutter build apk --debug
 ```
 
 `flutter test` no necesita un dispositivo. Las pruebas de `integration_test/`
-ejecutan en Android el flujo de selección, la navegación inferior y una
-escritura/lectura real de SQLite en una base aislada. El APK debug se genera en
+ejecutan en Android la navegación, la migración y el flujo de Datos bancarios
+en bases SQLite aisladas, incluida la reapertura. El APK debug se genera en
 `build/app/outputs/flutter-apk/app-debug.apk`.
 
 ## Código y CI
@@ -56,3 +55,4 @@ en emulador se ejecuta en PR y manualmente.
 
 - [Contexto del producto](docs/PROJECT_CONTEXT.md)
 - [Línea base técnica](docs/PROJECT_BASELINE.md)
+- [Catálogo y validaciones bancarias](docs/VENEZUELAN_BANKING_RULES.md)

@@ -94,7 +94,7 @@ datos ni un contrato de formularios.
 
 | Plantilla | Campos propuestos |
 | --- | --- |
-| Datos bancarios | Datos comunes y campos por modalidad. Véase la propuesta detallada abajo. |
+| Datos bancarios | Plantilla disponible. Véanse los campos y reglas abajo. |
 | Otros medios de pago | Título, medio (p. ej., Zelle o PayPal), correo/teléfono/identificador, titular, información adicional y categoría opcional. |
 | Dirección | Título, destinatario, dirección completa, referencia, teléfono, enlace de ubicación, instrucciones adicionales y categoría opcional. No se requiere integración inicial con mapas ni geolocalización. |
 | Facturación | Título, nombre o razón social, RIF o identificación, dirección fiscal, teléfono, correo y categoría opcional. |
@@ -111,18 +111,15 @@ Una tarjeta, propia o de terceros, puede contener datos para transferencias,
 para Pago Móvil o para ambas modalidades. Los datos comunes se registran una
 sola vez.
 
-| Grupo | Campos propuestos |
+| Grupo | Campos de esta fase |
 | --- | --- |
-| Comunes | Título de la tarjeta, banco, nombre del titular, tipo y número de identificación. |
-| Transferencia bancaria | Número y tipo de cuenta. |
-| Pago Móvil | Teléfono asociado a Pago Móvil. |
-| Adicionales | Correo electrónico y categoría. |
+| Obligatorios | Banco del catálogo local, tipo y número de documento. |
+| Condicionales | Teléfono de Pago Móvil o número de cuenta; se admiten ambos y todo valor ingresado se valida. |
+| Opcionales | Nombre del titular, tipo de cuenta (solo con cuenta) y alias. Sin alias, se usa el banco y, si existe, el titular. |
 
-Los campos de cada modalidad son condicionales. Por ejemplo, se podrá guardar
-el Pago Móvil de un tercero sin conocer su número de cuenta. La obligatoriedad
-definitiva, el catálogo de bancos y las validaciones se definirán en la
-siguiente fase. Aún no hay formulario ni esquema de persistencia para esta
-plantilla.
+Se puede guardar el Pago Móvil de un tercero sin conocer su número de cuenta.
+Correo electrónico y categorías quedan fuera de esta fase. Véanse el
+[catálogo y las reglas adoptadas](VENEZUELAN_BANKING_RULES.md).
 
 ### Copiado y conservación de comprobantes
 
@@ -163,12 +160,13 @@ debe resolverse antes de implementar. El equipo proporcionó el icono de
 MeloPego para el lanzador de Android.
 
 La navegación inferior tiene **Inicio**, **Tarjetas**, **Comprobantes** y
-**Ajustes**. El único estado disponible de Inicio es el vacío; su acción
-**Crear primer registro** abre un selector independiente con seis plantillas,
+**Ajustes**. Cuando no hay tarjetas, Inicio muestra **Crear primer registro**;
+cuando las hay, permite consultarlas y crear otro registro. El selector tiene seis plantillas,
 en este orden: Datos bancarios, Otros medios de pago, Dirección, Datos de
-facturación, Texto libre y Comprobante. Todas se muestran como «Próximamente».
-Datos bancarios será la primera en habilitarse. Favoritos, búsqueda y accesos
-rápidos se evaluarán para el Inicio con registros.
+facturación, Texto libre y Comprobante. Datos bancarios está disponible; las
+otras cinco se muestran como «Próximamente». El listado de tarjetas ofrece
+consulta de detalle, edición y eliminación. Favoritos y búsqueda general
+quedan para una fase posterior.
 
 | Flujo | Inventario preliminar |
 | --- | --- |
@@ -187,9 +185,9 @@ selectores pueden ser diálogos u hojas inferiores.
 
 | Orden | Área | Decisión |
 | --- | --- | --- |
-| 1 | Producto | Elegir el primer flujo completo y sus criterios de aceptación. Acordar campos, obligatoriedad, validaciones, formato de copiado y qué datos se comparten para la primera plantilla. Definir cómo mantener el catálogo local de bancos cuando corresponda. |
-| 2 | UX/UI | Validar el recorrido desde el inicio vacío hasta crear, localizar, copiar y compartir una tarjeta. Decidir acciones principales, confirmaciones, navegación inicial y cómo probar el flujo con el equipo. |
-| 3 | Arquitectura | Definir el modelo físico y la primera migración SQLite según las necesidades del primer flujo. Evaluar el almacenamiento privado de imágenes antes de implementar comprobantes. |
+| 1 | Producto | Acordar formato de copiado, contenido por modalidad y mantenimiento del catálogo local. |
+| 2 | UX/UI | Validar el flujo de Datos bancarios implementado y definir cómo ofrecer copiado y uso compartido sin acciones redundantes. |
+| 3 | Arquitectura | Evaluar el almacenamiento privado de imágenes antes de implementar comprobantes. |
 | 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir categorías predefinidas o personalizadas, filtros, ordenamiento y recientes; alcance de comprobantes; identificador y firma de distribución de Android; política de copias automáticas del SO. |
 
 ## Funcionalidades pendientes de validación técnica
@@ -230,11 +228,7 @@ selectores pueden ser diálogos u hojas inferiores.
 
 ## Siguiente etapa recomendada
 
-Realizar una sesión breve de definición funcional y UX de **Datos bancarios**
-como primer incremento de negocio. Recorrer con datos ficticios cómo se crea una
-tarjeta desde el inicio vacío, se recupera después de reabrir, se copia un
-campo, se copia el conjunto y se abre el menú nativo para compartirlo. Revisar
-también cómo se edita o elimina desde el mismo recorrido. Salir de la sesión con
-bocetos sencillos, reglas de campos, ejemplos de texto compartido y criterios de
-aceptación. Acordar después el esquema y la primera migración SQLite que
-necesite ese incremento antes de autorizar código.
+Tras revisar el flujo de **Datos bancarios** con datos ficticios, definir cómo
+copiar un campo o el conjunto y qué texto ofrecer al abrir el menú nativo de
+compartir. Acordar ejemplos y criterios de aceptación antes de implementar esas
+acciones.

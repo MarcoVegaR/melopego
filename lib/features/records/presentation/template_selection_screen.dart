@@ -6,7 +6,7 @@ enum _RecordTemplate {
     'Datos bancarios',
     'Transferencias bancarias y Pago Móvil.',
     Icons.account_balance_outlined,
-    route: null,
+    route: '/records/new/bank-details',
   ),
   otherPayments(
     'Otros medios de pago',
@@ -90,7 +90,7 @@ class TemplateSelectionScreen extends StatelessWidget {
                 enabled: template.route != null,
                 onTap: template.route == null
                     ? null
-                    : () => context.push(template.route!),
+                    : () => context.go(template.route!),
                 leading: Icon(template.icon, color: colors.onPrimaryContainer),
                 title: Text(
                   template.title,
@@ -99,7 +99,7 @@ class TemplateSelectionScreen extends StatelessWidget {
                 subtitle: Text(
                   template.route == null
                       ? '${template.description}\nPróximamente'
-                      : template.description,
+                      : '${template.description}\nDisponible',
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
                 minVerticalPadding: 8,

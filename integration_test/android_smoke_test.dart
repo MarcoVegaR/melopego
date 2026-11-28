@@ -1,15 +1,49 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:melopego/app/app.dart';
 import 'package:melopego/core/database/app_database.dart';
-import 'package:melopego/main.dart' as app;
+import 'package:melopego/features/cards/data/bank_cards_store.dart';
 import 'package:sqflite/sqflite.dart';
+
+String _testDatabase() {
+  final path = 'smoke_${DateTime.now().microsecondsSinceEpoch}.db';
+  addTearDown(() async {
+    if (await databaseExists(path)) {
+      final db = await openAppDatabase(path: path);
+      await db.close();
+    }
+    await deleteDatabase(path);
+    expect(await databaseExists(path), isFalse);
+  });
+  return path;
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _enter(WidgetTester tester, String label, String value) async {
+  final field = find.byWidgetPredicate(
+    (widget) => widget is TextField && widget.decoration?.labelText == label,
+  );
+  await tester.ensureVisible(field);
+  await tester.enterText(field, value);
+  await tester.pumpAndSettle();
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('MeloPego inicia y navega en Android', (tester) async {
-    app.main();
+    final path = _testDatabase();
+    final store = BankCardsStore(
+      openDatabase: () => openAppDatabase(path: path),
+    );
+    addTearDown(store.dispose);
+    await tester.pumpWidget(MeloPegoApp(bankCards: store));
     await tester.pumpAndSettle();
 
     expect(find.text('MeloPego'), findsOneWidget);
@@ -50,13 +84,9 @@ void main() {
   testWidgets('SQLite conserva datos al cerrar y reabrir en Android', (
     tester,
   ) async {
-    final path = 'smoke_${DateTime.now().microsecondsSinceEpoch}.db';
-    addTearDown(() async {
-      await deleteDatabase(path);
-      expect(await databaseExists(path), isFalse);
-    });
+    final path = _testDatabase();
 
-    final db = await openAppDatabase(path: path);
+    final db = await openDatabase(path, version: 1);
     try {
       expect(await db.getVersion(), 1);
       await db.execute('CREATE TABLE probe (value TEXT NOT NULL)');
@@ -67,11 +97,74 @@ void main() {
 
     final reopened = await openAppDatabase(path: path);
     try {
+      expect(await reopened.getVersion(), 2);
+      expect(await reopened.query('bank_cards'), isEmpty);
       expect(await reopened.query('probe'), [
         {'value': 'dato ficticio'},
       ]);
     } finally {
       await reopened.close();
     }
+  });
+
+  testWidgets('Datos bancarios: crea, reabre SQLite, edita y elimina', (
+    tester,
+  ) async {
+    final path = _testDatabase();
+    final first = BankCardsStore(
+      openDatabase: () => openAppDatabase(path: path),
+    );
+    addTearDown(first.dispose);
+    await tester.pumpWidget(MeloPegoApp(bankCards: first));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.text('Crear primer registro'));
+    await _tap(tester, find.text('Datos bancarios'));
+    await _tap(tester, find.text('Selecciona un banco'));
+    await _enter(tester, 'Buscar banco', '0134');
+    await _tap(tester, find.text('Banesco'));
+    await _tap(tester, find.text('Tipo de documento'));
+    await _tap(tester, find.text('V · Cédula venezolana').last);
+    await _enter(tester, 'Número de documento', 'V-00123456');
+    await _enter(tester, 'Teléfono de Pago Móvil', '+58 412-0000000');
+    await _enter(tester, 'Número de cuenta', '0134-0000-00-0000000000');
+    await _enter(tester, 'Alias de la tarjeta (opcional)', 'Tarjeta de prueba');
+    await _tap(tester, find.text('Guardar tarjeta'));
+    expect(find.text('Detalle de tarjeta'), findsOneWidget);
+    expect(find.text('Pago Móvil y transferencia'), findsOneWidget);
+    expect(find.text('04120000000'), findsOneWidget);
+    final original = (await first.cards).single;
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await (await openAppDatabase(path: path)).close();
+    final reopened = BankCardsStore(
+      openDatabase: () => openAppDatabase(path: path),
+    );
+    addTearDown(reopened.dispose);
+    await tester.pumpWidget(MeloPegoApp(bankCards: reopened));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tus registros'), findsOneWidget);
+    await _tap(tester, find.text('Ver tarjetas'));
+    await _tap(tester, find.text('Tarjeta de prueba'));
+    expect(find.text('00123456'), findsOneWidget);
+    expect(find.text('01340000000000000000'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Editar tarjeta'));
+    expect(find.text('Tarjeta de prueba'), findsOneWidget);
+    await _enter(tester, 'Alias de la tarjeta (opcional)', 'Tarjeta editada');
+    await _tap(tester, find.text('Guardar tarjeta'));
+    expect(find.text('Tarjeta editada'), findsOneWidget);
+    final edited = (await reopened.cards).single;
+    expect(edited.id, original.id);
+    expect(edited.createdAt, original.createdAt);
+    expect(edited.updatedAt!.isAfter(original.updatedAt!), isTrue);
+
+    await _tap(tester, find.text('Eliminar tarjeta'));
+    await _tap(tester, find.text('Eliminar'));
+    expect(find.text('Aún no hay tarjetas'), findsOneWidget);
+    await _tap(tester, find.text('Inicio'));
+    expect(find.text('Crear primer registro'), findsOneWidget);
+    expect(await reopened.cards, isEmpty);
   });
 }
