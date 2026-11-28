@@ -11,6 +11,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('MeloPego'), findsOneWidget);
+    final logo = tester.widget<Image>(
+      find.descendant(of: find.byType(AppBar), matching: find.byType(Image)),
+    );
+    expect(logo.image, const AssetImage('assets/branding/melopego.png'));
     expect(find.text('Todavía no hay información registrada.'), findsOneWidget);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(

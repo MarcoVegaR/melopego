@@ -41,7 +41,25 @@ GoRouter createRouter() {
           return Scaffold(
             appBar: AppBar(
               automaticallyImplyLeading: false,
-              title: Text(_destinations[index].title),
+              title: Row(
+                children: [
+                  if (index == 0) ...[
+                    Image.asset(
+                      'assets/branding/melopego.png',
+                      width: 40,
+                      height: 40,
+                      excludeFromSemantics: true,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      _destinations[index].title,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
             body: child,
             bottomNavigationBar: NavigationBar(

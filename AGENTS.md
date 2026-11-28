@@ -31,6 +31,8 @@ CI se describen en [docs/PROJECT_BASELINE.md](docs/PROJECT_BASELINE.md).
 - Conserva el trabajo existente y evita cambios ajenos a la tarea. Solicita
   autorización antes de realizar cambios destructivos.
 - Trabaja directamente en `main` salvo indicación expresa del equipo.
+  Deja los cambios locales para que el equipo los verifique. No hagas commit
+  ni push hasta recibir autorización explícita para esos cambios.
 - Mantén las pruebas. Ejecuta `dart format --output=none --set-exit-if-changed lib test integration_test`,
   `flutter analyze --fatal-infos`, `flutter test` y `flutter build apk --debug`.
   Para pruebas Android, identifica el dispositivo con `flutter devices` y
