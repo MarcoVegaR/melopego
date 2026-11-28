@@ -25,6 +25,17 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _waitForText(WidgetTester tester, String text) async {
+  final finder = find.text(text);
+  final clock = tester.binding.clock;
+  final deadline = clock.fromNowBy(const Duration(seconds: 10));
+  while (finder.evaluate().isEmpty && clock.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(finder, findsOneWidget);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _enter(WidgetTester tester, String label, String value) async {
   final field = find.byWidgetPredicate(
     (widget) => widget is TextField && widget.decoration?.labelText == label,
@@ -130,7 +141,7 @@ void main() {
     await _enter(tester, 'Número de cuenta', '0134-0000-00-0000000000');
     await _enter(tester, 'Alias de la tarjeta (opcional)', 'Tarjeta de prueba');
     await _tap(tester, find.text('Guardar tarjeta'));
-    expect(find.text('Detalle de tarjeta'), findsOneWidget);
+    await _waitForText(tester, 'Detalle de tarjeta');
     expect(find.text('Pago Móvil y transferencia'), findsOneWidget);
     expect(find.text('04120000000'), findsOneWidget);
     final original = (await first.cards).single;
@@ -154,7 +165,7 @@ void main() {
     expect(find.text('Tarjeta de prueba'), findsOneWidget);
     await _enter(tester, 'Alias de la tarjeta (opcional)', 'Tarjeta editada');
     await _tap(tester, find.text('Guardar tarjeta'));
-    expect(find.text('Tarjeta editada'), findsOneWidget);
+    await _waitForText(tester, 'Tarjeta editada');
     final edited = (await reopened.cards).single;
     expect(edited.id, original.id);
     expect(edited.createdAt, original.createdAt);
@@ -162,7 +173,7 @@ void main() {
 
     await _tap(tester, find.text('Eliminar tarjeta'));
     await _tap(tester, find.text('Eliminar'));
-    expect(find.text('Aún no hay tarjetas'), findsOneWidget);
+    await _waitForText(tester, 'Aún no hay tarjetas');
     await _tap(tester, find.text('Inicio'));
     expect(find.text('Crear primer registro'), findsOneWidget);
     expect(await reopened.cards, isEmpty);
