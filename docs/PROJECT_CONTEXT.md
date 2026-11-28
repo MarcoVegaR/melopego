@@ -135,7 +135,8 @@ imágenes, deben conservar su legibilidad.
 
 La base visual usa superficies claras, bordes discretos y violeta como acento.
 Los mockups son referencias; cualquier discrepancia con requisitos confirmados
-debe resolverse antes de implementar. El logotipo comercial sigue pendiente.
+debe resolverse antes de implementar. El equipo proporcionó el icono de
+MeloPego para el lanzador de Android.
 
 La navegación inferior inicial tiene **Inicio**, **Tarjetas**, **Comprobantes**
 y **Ajustes**. Para futuras fases se propone una acción destacada para crear un
@@ -161,7 +162,7 @@ selectores pueden ser diálogos u hojas inferiores.
 | 1 | Producto | Elegir el primer flujo completo y sus criterios de aceptación. Acordar campos, obligatoriedad, validaciones, formato de copiado y qué datos se comparten para la primera plantilla. Definir cómo mantener el catálogo local de bancos cuando corresponda. |
 | 2 | UX/UI | Validar el recorrido desde el inicio vacío hasta crear, localizar, copiar y compartir una tarjeta. Decidir acciones principales, confirmaciones, navegación inicial y cómo probar el flujo con el equipo. |
 | 3 | Arquitectura | Definir el modelo físico y la primera migración SQLite según las necesidades del primer flujo. Evaluar el almacenamiento privado de imágenes antes de implementar comprobantes. |
-| 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir categorías predefinidas o personalizadas, filtros, ordenamiento y recientes; alcance de comprobantes; logotipo; identificador y firma de distribución de Android; política de copias automáticas del SO. |
+| 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir categorías predefinidas o personalizadas, filtros, ordenamiento y recientes; alcance de comprobantes; identificador y firma de distribución de Android; política de copias automáticas del SO. |
 
 ## Funcionalidades pendientes de validación técnica
 
