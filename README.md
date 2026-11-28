@@ -1,17 +1,56 @@
-# melopego
+# MeloPego
 
-A new Flutter project.
+Aplicación móvil para guardar, organizar y compartir información de uso
+frecuente. Se desarrolla como proyecto de aprendizaje con Flutter. Esta etapa
+ofrece la navegación y los estados iniciales; los flujos del MVP llegarán en
+incrementos posteriores.
 
-## Getting Started
+## Preparar el entorno
 
-This project is a starting point for a Flutter application.
+- Flutter **3.50.1 estable** (incluye Dart **3.14.0**).
+- JDK **21**. Android SDK: plataforma **36**, Build Tools **36.0.0**, Platform
+  Tools y NDK **28.2.13676358**. Instálalos desde Android Studio o `sdkmanager`.
+- Un emulador (API 36 recomendada para reproducir CI) o un teléfono Android con
+  depuración USB. Android es la única plataforma soportada.
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+git clone https://github.com/MarcoVegaR/melopego.git
+cd melopego
+flutter doctor -v
+flutter doctor --android-licenses
+flutter pub get
+flutter devices
+flutter run -d <id-android>
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Sustituye `<id-android>` por el identificador que muestra `flutter devices`,
+por ejemplo `emulator-5554`.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Validar y compilar
+
+```bash
+dart format --output=none --set-exit-if-changed lib test integration_test
+flutter analyze --fatal-infos
+flutter test
+flutter test integration_test -d <id-android>
+flutter build apk --debug
+```
+
+`flutter test` no necesita un dispositivo. Las pruebas de `integration_test/`
+ejecutan en Android la navegación y una escritura/lectura real de SQLite en
+una base aislada. El APK debug se genera en
+`build/app/outputs/flutter-apk/app-debug.apk`.
+
+## Código y CI
+
+Flutter y Dart con Material Design 3 (`material_ui`), GoRouter y SQLite
+(`sqflite`); sin servidor ni cuentas de usuario. `lib/app/` reúne el router y
+el tema, `lib/features/` contiene las pantallas por funcionalidad y `lib/core/`
+contiene el widget compartido y la apertura de SQLite.
+
+[GitHub Actions](https://github.com/MarcoVegaR/melopego/actions) ejecuta calidad
+y build debug en PR a `main`, pushes a `main` y ejecuciones manuales. La suite
+en emulador se ejecuta en PR y manualmente.
+
+- [Contexto del producto](docs/PROJECT_CONTEXT.md)
+- [Línea base técnica](docs/PROJECT_BASELINE.md)
