@@ -3,12 +3,15 @@
 Aplicación móvil para guardar, organizar y compartir información de uso
 frecuente. Se desarrolla como proyecto de aprendizaje con Flutter. El flujo
 inicial incluye el splash nativo, Inicio y el selector de seis plantillas.
-**Datos bancarios** es la única plantilla disponible: permite guardar, consultar,
-editar y eliminar tarjetas para transferencias, Pago Móvil o ambas modalidades.
+Las plantillas disponibles son **Datos bancarios** (transferencias y Pago Móvil)
+y **Dirección** (texto, enlace de ubicación o ambos, con referencia y contacto
+opcionales). Puedes crear, consultar, editar y eliminar registros de ambos tipos.
 Inicio muestra **Mis registros** del más reciente al más antiguo. Puedes abrir
 una tarjeta, copiar todos sus datos, compartirlos con el menú nativo de Android
 o pulsar **Nuevo registro** para crear otra. Tarjetas conserva estos accesos y
-desde el detalle también puedes copiar o compartir campos individuales.
+desde el detalle también puedes copiar o compartir campos individuales. Para
+abrir un enlace de ubicación, MeloPego lo delega a otra aplicación de Android
+cuando pulsas **Abrir ubicación**.
 
 ## Preparar el entorno
 

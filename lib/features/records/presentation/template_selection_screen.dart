@@ -18,7 +18,7 @@ enum _RecordTemplate {
     'Dirección',
     'Casa, trabajo o delivery.',
     Icons.place_outlined,
-    route: null,
+    route: '/records/new/address',
   ),
   billing(
     'Datos de facturación',
@@ -53,7 +53,18 @@ enum _RecordTemplate {
 }
 
 class TemplateSelectionScreen extends StatelessWidget {
-  const TemplateSelectionScreen({super.key});
+  const TemplateSelectionScreen({super.key, this.fromCards = false});
+
+  final bool fromCards;
+
+  Future<void> _open(BuildContext context, String route) async {
+    if (!fromCards) {
+      context.go(route);
+      return;
+    }
+    final detail = await context.push<String>('$route?return=selector');
+    if (context.mounted && detail != null) context.pop(detail);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +101,7 @@ class TemplateSelectionScreen extends StatelessWidget {
                 enabled: template.route != null,
                 onTap: template.route == null
                     ? null
-                    : () => context.go(template.route!),
+                    : () => _open(context, template.route!),
                 leading: Icon(template.icon, color: colors.onPrimaryContainer),
                 title: Text(
                   template.title,

@@ -4,8 +4,23 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melopego/app/app.dart';
 import 'package:melopego/core/database/app_database.dart';
+import 'package:melopego/features/addresses/data/address_cards_store.dart';
 import 'package:melopego/features/cards/data/bank_cards_store.dart';
 import 'package:sqflite/sqflite.dart';
+
+Future<void> _pumpApp(
+  WidgetTester tester,
+  String path,
+  BankCardsStore banks,
+) async {
+  final addresses = AddressCardsStore(
+    openDatabase: () => openAppDatabase(path: path),
+  );
+  addTearDown(addresses.dispose);
+  await tester.pumpWidget(
+    MeloPegoApp(bankCards: banks, addressCards: addresses),
+  );
+}
 
 String _testDatabase() {
   final path = 'smoke_${DateTime.now().microsecondsSinceEpoch}.db';
@@ -76,7 +91,7 @@ void main() {
       openDatabase: () => openAppDatabase(path: path),
     );
     addTearDown(store.dispose);
-    await tester.pumpWidget(MeloPegoApp(bankCards: store));
+    await _pumpApp(tester, path, store);
     await tester.pumpAndSettle();
 
     expect(find.text('MeloPego'), findsOneWidget);
@@ -129,8 +144,9 @@ void main() {
 
     final reopened = await openAppDatabase(path: path);
     try {
-      expect(await reopened.getVersion(), 2);
+      expect(await reopened.getVersion(), 3);
       expect(await reopened.query('bank_cards'), isEmpty);
+      expect(await reopened.query('address_cards'), isEmpty);
       expect(await reopened.query('probe'), [
         {'value': 'dato ficticio'},
       ]);
@@ -147,7 +163,7 @@ void main() {
       openDatabase: () => openAppDatabase(path: path),
     );
     addTearDown(first.dispose);
-    await tester.pumpWidget(MeloPegoApp(bankCards: first));
+    await _pumpApp(tester, path, first);
     await tester.pumpAndSettle();
 
     await _tap(tester, find.text('Crear primer registro'));
@@ -185,7 +201,7 @@ void main() {
       openDatabase: () => openAppDatabase(path: path),
     );
     addTearDown(reopened.dispose);
-    await tester.pumpWidget(MeloPegoApp(bankCards: reopened));
+    await _pumpApp(tester, path, reopened);
     await tester.pumpAndSettle();
 
     expect(find.text('Mis registros'), findsOneWidget);
@@ -221,7 +237,7 @@ void main() {
       openDatabase: () => openAppDatabase(path: path),
     );
     addTearDown(store.dispose);
-    await tester.pumpWidget(MeloPegoApp(bankCards: store));
+    await _pumpApp(tester, path, store);
     await _waitForText(tester, 'Crear primer registro');
 
     const first = 'Registro ficticio uno';
@@ -293,4 +309,123 @@ void main() {
     await _waitForText(tester, 'Crear primer registro');
     expect(await store.cards, isEmpty);
   });
+
+  testWidgets(
+    'Dirección migra SQLite v2 sin afectar una tarjeta del mismo ID',
+    (tester) async {
+      final path = _testDatabase();
+      final legacy = await openDatabase(
+        path,
+        version: 2,
+        onCreate: (db, _) => db.execute('''
+        CREATE TABLE bank_cards (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          bank_code TEXT NOT NULL,
+          document_type TEXT NOT NULL,
+          document_number TEXT NOT NULL,
+          phone TEXT, account_number TEXT, account_type TEXT, holder TEXT,
+          alias TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+          CHECK (phone IS NOT NULL OR account_number IS NOT NULL),
+          CHECK (account_type IS NULL OR account_number IS NOT NULL)
+        )
+      '''),
+      );
+      final seed = <String, Object?>{
+        'bank_code': '0134',
+        'document_type': 'V',
+        'document_number': '00123456',
+        'phone': '04120000000',
+        'alias': 'Banco legado ficticio',
+        'created_at': 1600000000000,
+        'updated_at': 1600000000000,
+      };
+      final legacyId = await legacy.insert('bank_cards', seed);
+      final original = (await legacy.query('bank_cards')).single;
+      await legacy.close();
+
+      final banks = BankCardsStore(
+        openDatabase: () => openAppDatabase(path: path),
+      );
+      final addresses = AddressCardsStore(
+        openDatabase: () => openAppDatabase(path: path),
+      );
+      addTearDown(banks.dispose);
+      addTearDown(addresses.dispose);
+      await tester.pumpWidget(
+        MeloPegoApp(bankCards: banks, addressCards: addresses),
+      );
+      await _waitForText(tester, 'Banco legado ficticio');
+      final db = await openAppDatabase(path: path);
+      expect(await db.getVersion(), 3);
+      expect((await db.query('bank_cards')).single, original);
+
+      await _tap(tester, find.text('Nuevo registro'));
+      await _tap(tester, find.text('Dirección'));
+      await _enter(tester, 'Alias (opcional)', 'Dirección ficticia');
+      await _enter(tester, 'Dirección completa', 'Calle de prueba\nPiso dos');
+      await _enter(
+        tester,
+        'Enlace de ubicación',
+        'https://maps.example.test/?q=prueba',
+      );
+      await _enter(
+        tester,
+        'Teléfono de contacto (opcional)',
+        '0212 (000)-0000',
+      );
+      await _tap(tester, find.text('Guardar dirección'));
+      await _waitForText(tester, 'Dirección ficticia');
+      await _tap(tester, find.byType(BackButton));
+      await _waitForText(tester, 'Dirección ficticia');
+      expect(find.text('Banco legado ficticio'), findsOneWidget);
+      await _tap(tester, find.text('Dirección ficticia'));
+      await _waitForText(tester, 'Dirección ficticia');
+      final saved = (await addresses.cards).single;
+      expect(saved.id, legacyId);
+      await _tap(tester, find.byTooltip('Copiar teléfono'));
+      expect(
+        (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+        '02120000000',
+      );
+      await _tap(tester, find.text('Copiar todo'));
+      expect(
+        (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+        'Dirección: Calle de prueba\nPiso dos\n'
+        'Ubicación: https://maps.example.test/?q=prueba\nTeléfono: 02120000000',
+      );
+      await _tap(tester, find.byTooltip('Acciones de dirección'));
+      await _tap(tester, find.text('Editar dirección'));
+      await _enter(tester, 'Alias (opcional)', 'Dirección editada');
+      await _tap(tester, find.text('Guardar dirección'));
+      await _waitForText(tester, 'Dirección editada');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await db.close();
+      final reopened = BankCardsStore(
+        openDatabase: () => openAppDatabase(path: path),
+      );
+      addTearDown(reopened.dispose);
+      await _pumpApp(tester, path, reopened);
+      await _waitForText(tester, 'Dirección editada');
+      final reopenedDb = await openAppDatabase(path: path);
+      final edited = (await reopenedDb.query('address_cards')).single;
+      expect(edited['id'], saved.id);
+      expect(edited['created_at'], saved.createdAt!.millisecondsSinceEpoch);
+      expect(
+        edited['updated_at'] as int,
+        greaterThan(saved.updatedAt!.millisecondsSinceEpoch),
+      );
+      expect(edited['contact_phone'], '02120000000');
+      await _tap(tester, find.text('Dirección editada'));
+      await _tap(tester, find.byTooltip('Acciones de dirección'));
+      await _tap(tester, find.text('Eliminar dirección'));
+      await _tap(tester, find.text('Eliminar'));
+      await _waitForText(tester, 'Banco legado ficticio');
+      expect(await reopenedDb.query('address_cards'), isEmpty);
+      expect((await reopenedDb.query('bank_cards')).single, original);
+      await reopened.delete(legacyId);
+      await _waitForText(tester, 'Crear primer registro');
+    },
+  );
 }

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melopego/app/app.dart';
+import 'package:melopego/features/addresses/data/address_cards_store.dart';
+import 'package:melopego/features/addresses/domain/address_card.dart';
 import 'package:melopego/features/cards/data/bank_cards_store.dart';
 import 'package:melopego/features/cards/domain/bank_card.dart';
 import 'package:melopego/features/cards/presentation/bank_card_list_item.dart';
@@ -63,10 +65,50 @@ class _UnavailableBankCards extends BankCardsStore {
   }
 }
 
-Future<_MemoryBankCards> _pumpApp(WidgetTester tester) async {
+class _MemoryAddresses extends AddressCardsStore {
+  final _items = <AddressCard>[];
+  int _nextId = 1;
+
+  @override
+  Future<List<AddressCard>> get cards async => List.of(_items);
+
+  @override
+  Future<int> save(AddressCard card) async {
+    final id = card.id ?? _nextId++;
+    _items.removeWhere((item) => item.id == id);
+    _items.add(
+      AddressCard(
+        id: id,
+        alias: card.alias,
+        address: card.address,
+        reference: card.reference,
+        locationUrl: card.locationUrl,
+        contactName: card.contactName,
+        contactPhone: card.contactPhone,
+      ),
+    );
+    notifyListeners();
+    return id;
+  }
+
+  @override
+  Future<void> delete(int id) async {
+    _items.removeWhere((item) => item.id == id);
+    notifyListeners();
+  }
+}
+
+Future<_MemoryBankCards> _pumpApp(
+  WidgetTester tester, {
+  _MemoryAddresses? addresses,
+}) async {
   final store = _MemoryBankCards();
   addTearDown(store.dispose);
-  await tester.pumpWidget(MeloPegoApp(bankCards: store));
+  final addressStore = addresses ?? _MemoryAddresses();
+  addTearDown(addressStore.dispose);
+  await tester.pumpWidget(
+    MeloPegoApp(bankCards: store, addressCards: addressStore),
+  );
   await tester.pumpAndSettle();
   return store;
 }
@@ -76,13 +118,28 @@ Finder _field(String label) => find.byWidgetPredicate(
 );
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
 
 Future<void> _enter(WidgetTester tester, String label, String value) async {
   final field = _field(label);
+  if (field.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      field,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(field);
   await tester.enterText(field, value);
   await tester.pumpAndSettle();
@@ -161,7 +218,7 @@ void main() {
   });
 
   testWidgets(
-    'El selector habilita únicamente Datos bancarios y permite volver',
+    'El selector habilita Datos bancarios y Dirección y permite volver',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(420, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -172,8 +229,8 @@ void main() {
       expect(find.text('Nuevo registro'), findsOneWidget);
       expect(find.text('¿Qué deseas guardar?'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
-      expect(find.textContaining('Próximamente'), findsNWidgets(5));
-      expect(find.textContaining('Disponible'), findsOneWidget);
+      expect(find.textContaining('Próximamente'), findsNWidgets(4));
+      expect(find.textContaining('Disponible'), findsNWidgets(2));
       expect(find.text('Datos bancarios'), findsOneWidget);
       expect(find.text('Pago Móvil'), findsNothing);
       expect(find.text('Cuenta bancaria'), findsNothing);
@@ -184,7 +241,10 @@ void main() {
       expect(
         tester.widgetList<ListTile>(find.byType(ListTile)).map((tile) {
           final label = (tile.title! as Text).data;
-          expect(tile.enabled, label == 'Datos bancarios');
+          expect(
+            tile.enabled,
+            label == 'Datos bancarios' || label == 'Dirección',
+          );
           return label;
         }),
         [
@@ -234,6 +294,7 @@ void main() {
     await tester.tap(create);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Comprobante'), 180);
+    await tester.pumpAndSettle();
     expect(find.text('Comprobante').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -327,7 +388,11 @@ void main() {
   ) async {
     final store = _UnavailableBankCards();
     addTearDown(store.dispose);
-    await tester.pumpWidget(MeloPegoApp(bankCards: store));
+    final addresses = _MemoryAddresses();
+    addTearDown(addresses.dispose);
+    await tester.pumpWidget(
+      MeloPegoApp(bankCards: store, addressCards: addresses),
+    );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Crear primer registro'), findsNothing);
 
@@ -463,6 +528,7 @@ void main() {
     await _pumpApp(tester);
     await _tap(tester, find.text('Tarjetas'));
     await _tap(tester, find.text('Nueva tarjeta'));
+    await _tap(tester, find.text('Datos bancarios'));
     await _fillRequired(tester);
     await _enter(tester, 'Teléfono de Pago Móvil', '04120000000');
     await _tap(tester, find.text('Guardar tarjeta'));
@@ -617,4 +683,161 @@ void main() {
       expect(find.byTooltip('Compartir $label'), findsNothing);
     }
   });
+
+  for (final (address, url, title) in [
+    ('Calle ficticia\nPiso dos', '', 'Calle ficticia'),
+    ('', 'https://maps.example.test/?q=test', 'Ubicación guardada'),
+  ]) {
+    testWidgets('Dirección permite guardar $title', (tester) async {
+      final store = _MemoryAddresses();
+      await _pumpApp(tester, addresses: store);
+      await _tap(tester, find.text('Crear primer registro'));
+      await _tap(tester, find.text('Dirección'));
+      expect(find.text('Nueva dirección'), findsOneWidget);
+      await _tap(tester, find.text('Guardar dirección'));
+      expect(
+        find.text('Introduce una dirección o un enlace de ubicación.'),
+        findsOneWidget,
+      );
+      if (address.isNotEmpty) {
+        await _enter(tester, 'Dirección completa', address);
+      }
+      if (url.isNotEmpty) await _enter(tester, 'Enlace de ubicación', url);
+      await _tap(tester, find.text('Guardar dirección'));
+      expect(find.text(title), findsOneWidget);
+      expect((await store.cards).single.title, title);
+      expect(find.text('Teléfono'), findsNothing);
+      await _tap(tester, find.byType(BackButton));
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Crear primer registro'), findsNothing);
+    });
+  }
+
+  testWidgets('Dirección valida los campos fuera de vista con texto ampliado', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 480));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.8;
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final addresses = _MemoryAddresses();
+    await _pumpApp(tester, addresses: addresses);
+    await _tap(tester, find.text('Crear primer registro'));
+    await _tap(tester, find.text('Dirección'));
+    await _enter(tester, 'Dirección completa', 'Calle ficticia');
+    await _enter(tester, 'Enlace de ubicación', 'https:///sin-host');
+    await _tap(tester, find.text('Guardar dirección'));
+    expect(
+      find.text('Introduce un enlace HTTP o HTTPS válido.'),
+      findsOneWidget,
+    );
+    expect(await addresses.cards, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Dirección y tarjeta bancaria con el mismo ID mantienen sus acciones',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(391, 848));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final addresses = _MemoryAddresses();
+      final banks = await _pumpApp(tester, addresses: addresses);
+      final bankId = await banks.save(
+        const BankCard(
+          bankCode: '0134',
+          documentType: DocumentType.venezuelan,
+          documentNumber: '00123456',
+          phone: '04120000000',
+          alias: 'Banco ficticio',
+        ),
+      );
+      await tester.pumpAndSettle();
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const sharing = MethodChannel('melopego/sharing');
+      final clipboard = <String>[];
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      });
+      messenger.setMockMethodCallHandler(sharing, (call) async {
+        if (call.method == 'showsClipboardPreview') return true;
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+        messenger.setMockMethodCallHandler(sharing, null);
+      });
+      await _tap(tester, find.text('Tarjetas'));
+      await _tap(tester, find.text('Nueva tarjeta'));
+      await _tap(tester, find.text('Dirección'));
+      await _enter(tester, 'Alias (opcional)', 'Oficina ficticia');
+      await _enter(tester, 'Dirección completa', 'Calle de prueba\nPiso dos');
+      await _enter(
+        tester,
+        'Punto de referencia (opcional)',
+        'Frente al portón',
+      );
+      await _enter(tester, 'Enlace de ubicación', 'file:///no-admitido');
+      await _tap(tester, find.text('Guardar dirección'));
+      expect(
+        find.text('Introduce un enlace HTTP o HTTPS válido.'),
+        findsOneWidget,
+      );
+      const url = 'https://maps.example.test/?q=1%2C2';
+      await _enter(tester, 'Enlace de ubicación', url);
+      await _enter(tester, 'Nombre de contacto (opcional)', 'Persona ficticia');
+      await _enter(
+        tester,
+        'Teléfono de contacto (opcional)',
+        '+58 (212) 000-0000',
+      );
+      await _tap(tester, find.text('Guardar dirección'));
+      expect((await addresses.cards).single.id, bankId);
+      expect(find.text('Oficina ficticia'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Copiar teléfono'));
+      await _tap(tester, find.byTooltip('Compartir teléfono'));
+      await _tap(tester, find.text('Abrir ubicación'));
+      await _tap(tester, find.text('Copiar todo'));
+      await _tap(tester, find.text('Compartir todo'));
+      const full =
+          'Dirección: Calle de prueba\nPiso dos\nReferencia: Frente al portón\n'
+          'Ubicación: $url\nContacto: Persona ficticia\nTeléfono: +582120000000';
+      expect(clipboard, ['+582120000000', full]);
+      expect(calls.map((call) => (call.method, call.arguments)), [
+        ('shareText', '+582120000000'),
+        ('openLocation', url),
+        ('shareText', full),
+      ]);
+      await _tap(tester, find.byType(BackButton));
+      expect(find.text('Nueva tarjeta'), findsOneWidget);
+      expect(find.text('Banco ficticio'), findsOneWidget);
+      expect(find.text('Oficina ficticia'), findsOneWidget);
+      expect(find.byIcon(Icons.account_balance_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.place_outlined), findsOneWidget);
+      await _tap(tester, find.text('Inicio'));
+      expect(find.text('Banco ficticio'), findsOneWidget);
+      expect(find.text('Oficina ficticia'), findsOneWidget);
+      await _tap(tester, find.text('Oficina ficticia'));
+      await _tap(tester, find.byTooltip('Acciones de dirección'));
+      await _tap(tester, find.text('Editar dirección'));
+      await _enter(tester, 'Alias (opcional)', 'Oficina editada');
+      await _tap(tester, find.text('Guardar dirección'));
+      expect(find.text('Oficina editada'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Acciones de dirección'));
+      await _tap(tester, find.text('Eliminar dirección'));
+      await _tap(tester, find.text('Cancelar'));
+      expect(find.text('Oficina editada'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Acciones de dirección'));
+      await _tap(tester, find.text('Eliminar dirección'));
+      await _tap(tester, find.text('Eliminar'));
+      expect(find.text('Banco ficticio'), findsOneWidget);
+      expect(find.text('Oficina editada'), findsNothing);
+      expect(find.text('Crear primer registro'), findsNothing);
+      expect((await banks.cards).single.id, bankId);
+    },
+  );
 }

@@ -2,6 +2,7 @@ package com.example.melopego
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,6 +33,23 @@ class MainActivity : FlutterActivity() {
                     }
                     "showsClipboardPreview" ->
                         result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                    "openLocation" -> {
+                        val uri = (call.arguments as? String)?.let(Uri::parse)
+                        if (uri == null || uri.scheme?.lowercase() !in listOf("http", "https") ||
+                            uri.host.isNullOrBlank()
+                        ) {
+                            result.error("invalid_location", null, null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, uri.normalizeScheme()))
+                            result.success(null)
+                        } catch (_: ActivityNotFoundException) {
+                            result.error("location_unavailable", null, null)
+                        } catch (_: SecurityException) {
+                            result.error("location_unavailable", null, null)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }

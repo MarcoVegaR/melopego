@@ -1,20 +1,26 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../addresses/data/address_cards_store.dart';
 import '../../cards/data/bank_cards_store.dart';
-import '../../cards/domain/bank_card.dart';
-import '../../cards/presentation/bank_card_list_item.dart';
-import '../../cards/presentation/bank_cards_content.dart';
+import '../../records/domain/saved_record.dart';
+import '../../records/presentation/saved_records_content.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.store});
+  const HomeScreen({
+    super.key,
+    required this.bankCards,
+    required this.addressCards,
+  });
 
-  final BankCardsStore store;
+  final BankCardsStore bankCards;
+  final AddressCardsStore addressCards;
 
   @override
   Widget build(BuildContext context) {
-    return BankCardsContent(
-      store: store,
+    return SavedRecordsContent(
+      bankCards: bankCards,
+      addressCards: addressCards,
       builder: (cards) =>
           cards.isEmpty ? _buildEmpty(context) : _HomeWithCards(cards: cards),
     );
@@ -73,7 +79,7 @@ class HomeScreen extends StatelessWidget {
 class _HomeWithCards extends StatelessWidget {
   const _HomeWithCards({required this.cards});
 
-  final List<BankCard> cards;
+  final List<SavedRecord> cards;
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +108,10 @@ class _HomeWithCards extends StatelessWidget {
               );
             }
             final card = cards[index - 1];
-            return BankCardListItem(
-              key: ValueKey(card.id),
-              card: card,
-              onTap: () => context.go('/cards/${card.id}'),
+            return SavedRecordTile(
+              key: ValueKey(card.identity),
+              record: card,
+              onTap: () => context.go(card.path),
             );
           },
         ),

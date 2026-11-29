@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 const _channel = MethodChannel('melopego/sharing');
 
-Future<void> copyBankText(BuildContext context, String text) async {
+Future<void> copyRecordText(BuildContext context, String text) async {
   try {
     await Clipboard.setData(ClipboardData(text: text));
   } on PlatformException {
@@ -23,7 +23,7 @@ Future<void> copyBankText(BuildContext context, String text) async {
   if (context.mounted && !showsPreview) _feedback(context, 'Copiado');
 }
 
-Future<void> shareBankText(BuildContext context, String text) async {
+Future<void> shareRecordText(BuildContext context, String text) async {
   try {
     await _channel.invokeMethod<void>('shareText', text);
   } on PlatformException {
@@ -32,6 +32,16 @@ Future<void> shareBankText(BuildContext context, String text) async {
     }
   } on MissingPluginException {
     if (context.mounted) _feedback(context, 'Compartir no está disponible.');
+  }
+}
+
+Future<void> openLocation(BuildContext context, String url) async {
+  try {
+    await _channel.invokeMethod<void>('openLocation', url);
+  } on PlatformException {
+    if (context.mounted) _feedback(context, 'No se pudo abrir la ubicación.');
+  } on MissingPluginException {
+    if (context.mounted) _feedback(context, 'No se pudo abrir la ubicación.');
   }
 }
 

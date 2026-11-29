@@ -13,11 +13,13 @@ class BankCardForm extends StatefulWidget {
     required this.store,
     this.card,
     this.fromCards = false,
+    this.returnToSelector = false,
   });
 
   final BankCardsStore store;
   final BankCard? card;
   final bool fromCards;
+  final bool returnToSelector;
 
   @override
   State<BankCardForm> createState() => _BankCardFormState();
@@ -120,6 +122,8 @@ class _BankCardFormState extends State<BankCardForm> {
       if (!mounted) return;
       if (widget.card != null) {
         context.pop();
+      } else if (widget.returnToSelector) {
+        context.pop('/cards/$id');
       } else if (widget.fromCards) {
         context.pushReplacement('/cards/$id');
       } else {

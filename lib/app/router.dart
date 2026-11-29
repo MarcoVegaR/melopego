@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/addresses/data/address_cards_store.dart';
+import '../features/addresses/presentation/address_card_form.dart';
+import '../features/addresses/presentation/address_card_screen.dart';
 import '../features/cards/data/bank_cards_store.dart';
 import '../features/cards/presentation/bank_card_form.dart';
 import '../features/cards/presentation/bank_card_screen.dart';
@@ -32,7 +35,10 @@ const _destinations = [
   ),
 ];
 
-GoRouter createRouter(BankCardsStore bankCards) {
+GoRouter createRouter(
+  BankCardsStore bankCards,
+  AddressCardsStore addressCards,
+) {
   final rootNavigatorKey = GlobalKey<NavigatorState>();
   return GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -88,14 +94,19 @@ GoRouter createRouter(BankCardsStore bankCards) {
             path: '/',
             pageBuilder: (context, state) => NoTransitionPage(
               key: state.pageKey,
-              child: HomeScreen(store: bankCards),
+              child: HomeScreen(
+                bankCards: bankCards,
+                addressCards: addressCards,
+              ),
             ),
             // Inicio queda debajo del destino activo para el botón Atrás.
             routes: [
               GoRoute(
                 path: 'records/new',
                 parentNavigatorKey: rootNavigatorKey,
-                builder: (context, state) => const TemplateSelectionScreen(),
+                builder: (context, state) => TemplateSelectionScreen(
+                  fromCards: state.uri.queryParameters['from'] == 'cards',
+                ),
                 routes: [
                   GoRoute(
                     path: 'bank-details',
@@ -103,6 +114,17 @@ GoRouter createRouter(BankCardsStore bankCards) {
                     builder: (context, state) => BankCardForm(
                       store: bankCards,
                       fromCards: state.uri.queryParameters['from'] == 'cards',
+                      returnToSelector:
+                          state.uri.queryParameters['return'] == 'selector',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'address',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => AddressCardForm(
+                      store: addressCards,
+                      returnToSelector:
+                          state.uri.queryParameters['return'] == 'selector',
                     ),
                   ),
                 ],
@@ -111,7 +133,10 @@ GoRouter createRouter(BankCardsStore bankCards) {
                 path: 'cards',
                 pageBuilder: (context, state) => NoTransitionPage(
                   key: state.pageKey,
-                  child: CardsScreen(store: bankCards),
+                  child: CardsScreen(
+                    bankCards: bankCards,
+                    addressCards: addressCards,
+                  ),
                 ),
               ),
               // From Inicio, the canonical detail sits above Inicio. Tarjetas
@@ -129,6 +154,25 @@ GoRouter createRouter(BankCardsStore bankCards) {
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => BankCardScreen(
                       store: bankCards,
+                      id: int.tryParse(state.pathParameters['id']!),
+                      editing: true,
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'addresses/:id',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) => AddressCardScreen(
+                  store: addressCards,
+                  id: int.tryParse(state.pathParameters['id']!),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => AddressCardScreen(
+                      store: addressCards,
                       id: int.tryParse(state.pathParameters['id']!),
                       editing: true,
                     ),

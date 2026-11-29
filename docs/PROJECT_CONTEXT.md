@@ -96,7 +96,7 @@ datos ni un contrato de formularios.
 | --- | --- |
 | Datos bancarios | Plantilla disponible. Véanse los campos y reglas abajo. |
 | Otros medios de pago | Título, medio (p. ej., Zelle o PayPal), correo/teléfono/identificador, titular, información adicional y categoría opcional. |
-| Dirección | Título, destinatario, dirección completa, referencia, teléfono, enlace de ubicación, instrucciones adicionales y categoría opcional. No se requiere integración inicial con mapas ni geolocalización. |
+| Dirección | Plantilla disponible. Dirección escrita o enlace, con alias, referencia y datos de contacto opcionales. |
 | Facturación | Título, nombre o razón social, RIF o identificación, dirección fiscal, teléfono, correo y categoría opcional. |
 | Texto libre | Título, contenido y categoría opcional. |
 | Comprobante | Imagen, concepto o título, fecha sugerida y editable; categoría, monto, destinatario, referencia y observaciones opcionales; moneda si hay monto; fecha de creación automática. |
@@ -146,6 +146,22 @@ El detalle y el listado reutilizan el mismo formateador para copiar o compartir
 todo. Los formatos bancarios y las pruebas pendientes están en
 [compatibilidad de portapapeles](BANK_CLIPBOARD_COMPATIBILITY.md).
 
+### Dirección
+
+Puede guardarse una dirección escrita, un enlace HTTP(S) con host válido, o
+ambos. Cualquier enlace proporcionado se valida localmente. Dirección y punto
+de referencia conservan sus saltos de línea internos. Alias, referencia,
+nombre de contacto y teléfono son opcionales. El teléfono admite números fijos,
+móviles e internacionales; se quitan separadores visuales y se conservan `+`
+y los ceros iniciales.
+
+El título es el alias, la primera línea de la dirección o **Ubicación guardada**
+si solo hay enlace. Cada campo de Detalle copia o comparte su valor. Las
+acciones completas generan texto en el orden **Dirección**, **Referencia**,
+**Ubicación**, **Contacto** y **Teléfono**, omitiendo los campos vacíos y el
+alias. **Abrir ubicación** entrega el enlace a una aplicación externa por
+acción explícita. MeloPego no consulta el enlace ni verifica su destino.
+
 ### Conservación de comprobantes
 
 Una captura bancaria existente entra por la galería, igual que cualquier otra
@@ -165,10 +181,10 @@ debe resolverse antes de implementar. El equipo proporcionó el icono de
 MeloPego para el lanzador de Android.
 
 La navegación inferior tiene **Inicio**, **Tarjetas**, **Comprobantes** y
-**Ajustes**. En la Fase 07, Inicio muestra **Mis registros** con las tarjetas
-ordenadas de la más nueva a la más antigua por fecha de creación; los empates
-se resuelven por ID descendente. Editar no cambia el orden. Cada tarjeta abre
-su detalle y ofrece **Copiar todo** y **Compartir todo**. La vista muestra
+**Ajustes**. Inicio muestra **Mis registros** con las tarjetas ordenadas de la
+más nueva a la más antigua por fecha de creación. Los empates se resuelven por
+tipo y, dentro de cada tipo, por ID descendente. Editar no cambia el orden.
+Cada tarjeta abre su detalle y ofrece **Copiar todo** y **Compartir todo**. La vista muestra
 información para identificar el registro, sin exponer documento, teléfono ni
 cuenta. **Nuevo registro** abre el selector existente; sin tarjetas, se conserva
 el estado vacío con **Crear primer registro**. La lectura inicial muestra un
@@ -176,8 +192,10 @@ indicador mientras está pendiente y ofrece reintentar si falla.
 
 El selector tiene seis plantillas,
 en este orden: Datos bancarios, Otros medios de pago, Dirección, Datos de
-facturación, Texto libre y Comprobante. Datos bancarios está disponible; las
-otras cinco se muestran como «Próximamente». El listado de tarjetas ofrece
+facturación, Texto libre y Comprobante. Datos bancarios y Dirección están
+disponibles; las otras cuatro se muestran como «Próximamente». Inicio y
+Tarjetas combinan ambos tipos en la misma lista; la identidad incluye el
+tipo y el ID. El listado de tarjetas ofrece
 consulta de detalle, edición y eliminación. Favoritos y búsqueda general
 quedan para una fase posterior.
 

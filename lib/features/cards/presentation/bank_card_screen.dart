@@ -1,10 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/record_field_tile.dart';
+import '../../../core/widgets/text_actions.dart';
 import '../data/bank_cards_store.dart';
 import '../domain/bank_card.dart';
 import '../domain/bank_card_text.dart';
-import 'bank_card_actions.dart';
 import 'bank_card_form.dart';
 import 'bank_cards_content.dart';
 
@@ -159,25 +160,10 @@ class _BankCardDetailState extends State<_BankCardDetail> {
                 children: [
                   for (final (index, field) in rows.indexed) ...[
                     if (index > 0) const Divider(height: 1),
-                    ListTile(
-                      title: Text(field.label),
-                      subtitle: Text(field.display, softWrap: true),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Copiar ${field.label.toLowerCase()}',
-                            icon: const Icon(Icons.content_copy_outlined),
-                            onPressed: () => copyBankText(context, field.copy),
-                          ),
-                          IconButton(
-                            tooltip: 'Compartir ${field.label.toLowerCase()}',
-                            icon: const Icon(Icons.share_outlined),
-                            color: colors.primary,
-                            onPressed: () => shareBankText(context, field.copy),
-                          ),
-                        ],
-                      ),
+                    RecordFieldTile(
+                      label: field.label,
+                      value: field.copy,
+                      display: field.display,
                     ),
                   ],
                 ],
@@ -191,13 +177,13 @@ class _BankCardDetailState extends State<_BankCardDetail> {
               children: [
                 OutlinedButton.icon(
                   onPressed: () =>
-                      copyBankText(context, formatBankCardText(card)),
+                      copyRecordText(context, formatBankCardText(card)),
                   icon: const Icon(Icons.content_copy_outlined),
                   label: const Text('Copiar todo'),
                 ),
                 FilledButton.icon(
                   onPressed: () =>
-                      shareBankText(context, formatBankCardText(card)),
+                      shareRecordText(context, formatBankCardText(card)),
                   icon: const Icon(Icons.share_outlined),
                   label: const Text('Compartir todo'),
                 ),

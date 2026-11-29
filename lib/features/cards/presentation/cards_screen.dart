@@ -2,24 +2,33 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/empty_state.dart';
+import '../../addresses/data/address_cards_store.dart';
+import '../../records/presentation/saved_records_content.dart';
 import '../data/bank_cards_store.dart';
-import 'bank_card_list_item.dart';
-import 'bank_cards_content.dart';
 
 class CardsScreen extends StatelessWidget {
-  const CardsScreen({super.key, required this.store});
+  const CardsScreen({
+    super.key,
+    required this.bankCards,
+    required this.addressCards,
+  });
 
-  final BankCardsStore store;
+  final BankCardsStore bankCards;
+  final AddressCardsStore addressCards;
 
   @override
   Widget build(BuildContext context) {
     final add = FilledButton.icon(
-      onPressed: () => context.push('/records/new/bank-details?from=cards'),
+      onPressed: () async {
+        final detail = await context.push<String>('/records/new?from=cards');
+        if (context.mounted && detail != null) context.push(detail);
+      },
       icon: const Icon(Icons.add),
       label: const Text('Nueva tarjeta'),
     );
-    return BankCardsContent(
-      store: store,
+    return SavedRecordsContent(
+      bankCards: bankCards,
+      addressCards: addressCards,
       builder: (cards) {
         if (cards.isEmpty) {
           return EmptyState(
@@ -42,10 +51,10 @@ class CardsScreen extends StatelessWidget {
                 );
               }
               final card = cards[index - 1];
-              return BankCardListItem(
-                key: ValueKey(card.id),
-                card: card,
-                onTap: () => context.push('/cards/${card.id}'),
+              return SavedRecordTile(
+                key: ValueKey(card.identity),
+                record: card,
+                onTap: () => context.push(card.path),
               );
             },
           ),

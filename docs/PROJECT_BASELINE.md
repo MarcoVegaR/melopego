@@ -8,10 +8,12 @@ lib/
   app/                            Aplicación, rutas y tema
   core/
     database/                     Apertura y versión del esquema SQLite
-    widgets/                      Estado vacío compartido
+  widgets/                      Estado vacío y acciones de texto compartidas
   features/
     home/presentation/
+    addresses/{data,domain,presentation}/
     cards/{data,domain,presentation}/
+    records/{domain,presentation}/
     receipts/presentation/
     settings/presentation/
 test/                             Widget tests
@@ -24,8 +26,10 @@ Feature-first agrupa el código que cambia por la misma razón. Cuando una
 funcionalidad necesite persistencia propia, puede incorporar su acceso a datos
 dentro de su carpeta y usar la apertura compartida. Datos bancarios agrupa el
 catálogo y reglas en `domain`, consultas en `data` y pantallas en `presentation`.
-`BankCardsStore` usa `ChangeNotifier` y se pasa al construir el router; Inicio,
-Tarjetas y Detalle consultan la misma lista y se refrescan tras cada escritura.
+`BankCardsStore` y `AddressCardsStore` usan `ChangeNotifier`, se pasan al router
+y actualizan su lista tras cada escritura. `SavedRecordsContent` combina las
+lecturas para Inicio y Tarjetas, distingue fallas de un listado vacío y ofrece
+reintento. `SavedRecord` conserva el tipo y el ID como identidad combinada.
 El formulario mantiene su estado local. La pestaña activa se deriva de la ruta.
 
 ## Dependencias
@@ -50,30 +54,32 @@ sistema puede salir de la app. La ruta desconocida ofrece volver al inicio.
 `/records/new` es hija de Inicio y se presenta en el navegador raíz, por
 encima de la barra inferior. Atrás cierra el selector y restaura Inicio.
 La lista de plantillas es estática; cada opción solo estará habilitada cuando
-tenga una ruta real. `bankDetails` es la única habilitada y representa tanto
-transferencias como Pago Móvil. Las otras cinco siguen pendientes.
+tenga una ruta real. Datos bancarios y Dirección están habilitadas; las otras
+cuatro siguen pendientes. Inicio y Tarjetas abren el mismo selector.
 
 `/records/new/bank-details` abre el formulario; `/cards/:id` presenta el
 detalle y `/cards/:id/edit` reutiliza el formulario precargado. Tras guardar
 se muestra el detalle. Atrás y la eliminación vuelven al listado de origen;
 un enlace directo al detalle tiene Inicio debajo. El formulario confirma el
-descarte si hay cambios sin guardar.
+descarte si hay cambios sin guardar. Dirección usa `/records/new/address`,
+`/addresses/:id` y `/addresses/:id/edit`, con el mismo comportamiento de regreso.
 
-En la Fase 07, Inicio usa `BankCardsContent` para resolver carga inicial,
-lectura con reintento o contenido. Si la consulta está vacía, conserva el diseño
+Inicio y Tarjetas esperan ambas lecturas antes de indicar que no hay registros.
+Si no hay datos de ninguno de los tipos, Inicio conserva el diseño
 y el botón **Crear primer registro**. Con datos, muestra **Mis registros**
-y el botón flotante **Nuevo registro**. Inicio y Tarjetas reutilizan
-`BankCardListItem` para abrir detalle y ofrecer las acciones rápidas.
-El mismo `BankCardsStore` actualiza ambos listados tras guardar o eliminar,
-sin consultas periódicas. Se mantiene el orden por fecha de creación e ID
-descendentes; la edición conserva la posición.
+y el botón flotante **Nuevo registro**. Ambos tipos reutilizan `RecordListTile`
+y `RecordFieldTile` para las acciones rápidas y por campo. El listado se ordena
+por fecha de creación descendente, después por tipo y luego por ID descendente.
+Editar conserva la posición.
 
 Detalle muestra solo los datos disponibles, con acciones individuales de
 copiar y compartir junto a cada valor, y **Copiar todo** / **Compartir todo**.
 Editar y eliminar están en el menú de la tarjeta. El listado ofrece acciones
-rápidas para copiar o compartir todo. Un único formateador Dart alimenta ambas
-acciones completas; el portapapeles usa Flutter y compartir usa `ACTION_SEND`
-por `MethodChannel`. El formato bancario aún requiere prueba en apps reales:
+rápidas para copiar o compartir todo. Cada plantilla tiene su propio formateador
+para ambas acciones completas. Comparten el portapapeles de Flutter y
+`ACTION_SEND` por `MethodChannel`. Dirección delega **Abrir ubicación** con
+`ACTION_VIEW` en ese mismo canal, sin permisos ni dependencias nuevos. El
+formato bancario aún requiere prueba en apps reales:
 véase [la matriz de compatibilidad](BANK_CLIPBOARD_COMPATIBILITY.md).
 
 El tema claro Material 3 concentra los colores y estilos en
@@ -94,9 +100,10 @@ de letra lo requieren. El selector usa filas Material con iconos y estado
 
 `openAppDatabase()` abre `melopego.db` en el directorio privado que resuelve
 `sqflite`. La apertura es diferida: solo se llama cuando una funcionalidad
-requiere datos. El esquema está en versión **2**: `onUpgrade` crea
-`bank_cards` tanto desde la versión 1 como en una instalación nueva.
-La migración agrega la tabla sin borrar ni reescribir la base anterior.
+requiere datos. El esquema está en versión **3**: la instalación nueva aplica
+las migraciones acumulativas; al actualizar de v2 a v3 se crea solo
+`address_cards`, sin borrar ni reescribir `bank_cards`. Las tablas separadas
+mantienen las restricciones y campos específicos de cada plantilla.
 `sqflite` conserva una única conexión por ruta mientras está abierta (su
 comportamiento por defecto); no se añade un gestor de conexiones.
 
@@ -107,6 +114,12 @@ guardan como texto; los campos opcionales ausentes son `NULL`. No hay tabla de
 bancos ni restricción de unicidad sobre los datos del titular. Las escrituras
 son parametrizadas y la edición conserva el ID y la fecha de creación. Para
 futuras migraciones se añaden pasos acumulativos dentro de `onUpgrade`.
+
+`address_cards` tiene un ID propio y fechas de creación y modificación. Alias,
+dirección escrita, referencia, enlace y datos de contacto son columnas de
+texto nullable; un `CHECK` exige dirección o enlace. Guardar usa parámetros
+de SQLite y conserva la fecha de creación al editar. Los teléfonos se guardan
+como texto para conservar prefijos y ceros.
 
 ## Android, pruebas y CI
 
@@ -137,8 +150,12 @@ carga y reintento, y el desplazamiento de Inicio con texto ampliado.
 La integración en Android cubre Inicio, migración de SQLite y el ciclo
 crear–copiar–reabrir–editar–eliminar con archivos temporales independientes de
 la base real. El recorrido de Inicio con dos registros comprueba el orden,
-el desempate, el portapapeles y la recuperación del estado vacío. El selector
-nativo de compartir desde Inicio se revisa manualmente. Los comandos están
+el desempate, el portapapeles y la recuperación del estado vacío. Dirección
+añade pruebas de reglas de entrada, formato, orden e identidad de la lista
+mixta, navegación, acciones y edición. La integración migra una base v2,
+copia una dirección, reabre SQLite y verifica que eliminar la dirección
+no altera el registro bancario con el mismo ID. El selector nativo y la
+apertura externa se revisan manualmente. Los comandos están
 en el [README](../README.md).
 
 El workflow [`ci.yml`](../.github/workflows/ci.yml) usa Ubuntu 24.04 y el
