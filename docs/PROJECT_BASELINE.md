@@ -59,6 +59,14 @@ se muestra el detalle, y tras eliminar se vuelve a Tarjetas. El formulario
 confirma el descarte si hay cambios sin guardar. Inicio muestra el estado
 vacío o los accesos a Tarjetas y Nuevo registro según la lista real.
 
+Detalle muestra solo los datos disponibles, con acciones individuales de
+copiar y compartir junto a cada valor, y **Copiar todo** / **Compartir todo**.
+Editar y eliminar están en el menú de la tarjeta. El listado ofrece acciones
+rápidas para copiar o compartir todo. Un único formateador Dart alimenta ambas
+acciones completas; el portapapeles usa Flutter y compartir usa `ACTION_SEND`
+por `MethodChannel`. El formato bancario aún requiere prueba en apps reales:
+véase [la matriz de compatibilidad](BANK_CLIPBOARD_COMPATIBILITY.md).
+
 El tema claro Material 3 concentra los colores y estilos en
 `lib/app/theme/app_theme.dart`: violeta `#7C3AED`, violeta presionado
 `#6D28D9`, contenedor `#EDE9FE`, fondos `#FAFAFA` y blanco, y texto secundario
@@ -111,12 +119,15 @@ coincide con el tema claro de Flutter. El recurso `splash_logo.png` añade
 margen transparente al logotipo para respetar la máscara de Android. No
 requiere un paquete ni espera artificial y debe comprobarse en arranque en frío.
 
-Las pruebas unitarias cubren búsqueda, integridad del catálogo y validaciones.
+Las pruebas unitarias cubren búsqueda, integridad del catálogo, validaciones,
+formato estructurado y valores copiados/compartidos por campo.
 Los widget tests conservan las comprobaciones de la navegación inicial y
-añaden formulario, selector bancario, modalidades, edición y eliminación.
+cubren formulario, selector bancario, modalidades, edición, eliminación,
+valores de campo en `Clipboard`/`ACTION_SEND` y el mismo texto completo desde
+Detalle y Tarjetas.
 La integración en Android cubre Inicio, migración de SQLite y el ciclo
-crear–reabrir–editar–eliminar con archivos temporales independientes de la
-base real. Los comandos están en el [README](../README.md).
+crear–copiar–reabrir–editar–eliminar con archivos temporales independientes de
+la base real. Los comandos están en el [README](../README.md).
 
 El workflow [`ci.yml`](../.github/workflows/ci.yml) usa Ubuntu 24.04 y el
 mismo Flutter estable que el entorno local. CI usa JDK 21 Temurin en lugar del
@@ -127,6 +138,8 @@ otra vez en cada push a `main`; el APK debug se guarda como artefacto.
 
 ## Pendientes
 
-- Definir el flujo de copiado y de uso compartido de una tarjeta bancaria.
+- El texto completo es provisional: falta completar la matriz en BDVApp,
+  BanescoMóvil y BNC APP. No se usa `ACTION_SEND_MULTIPLE`; cada acción
+  explícita de compartir campo o todo inicia un `ACTION_SEND` con texto plano.
 - Aprobar el ID Android y la firma antes de distribuir. Evaluar la política de
   respaldos del sistema antes de guardar información personal.

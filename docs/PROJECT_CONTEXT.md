@@ -65,7 +65,7 @@ incremental y las decisiones técnicas deben ser comprensibles para el equipo.
 
 | Situación | Resultado esperado |
 | --- | --- |
-| Me piden mis datos de Pago Móvil por chat | Encuentro mi tarjeta de Datos bancarios y comparto los datos de Pago Móvil desde el menú nativo. |
+| Me piden mis datos de Pago Móvil por chat | Comparto todos los datos registrados en mi tarjeta bancaria desde el menú nativo. El destinatario usa los que necesita para Pago Móvil. |
 | Voy a pagarle a un familiar, proveedor o comercio | Abro su tarjeta y copio los campos necesarios uno por uno para pegarlos en mi app bancaria. |
 | Un comercio me pide una dirección de entrega | Copio o comparto una dirección ya registrada. |
 | Un comercio me pide datos de facturación | Comparto nombre o razón social, identificación, dirección fiscal y los demás datos registrados. |
@@ -121,27 +121,32 @@ Se puede guardar el Pago Móvil de un tercero sin conocer su número de cuenta.
 Correo electrónico y categorías quedan fuera de esta fase. Véanse el
 [catálogo y las reglas adoptadas](VENEZUELAN_BANKING_RULES.md).
 
-### Copiado y conservación de comprobantes
+### Copiado y uso compartido de datos bancarios
 
-Una tarjeta de Datos bancarios podrá ofrecer **Todos los datos bancarios**,
-**Solo datos de transferencia bancaria** y **Solo datos de Pago Móvil**, según
-los campos registrados. Estas opciones eligen el contenido de una misma
-tarjeta; el texto completo, los mensajes separados y el HTML interactivo son
-modalidades técnicas de envío con su estado de definición y validación previo.
+Cada campo registrado ofrece **Copiar** y **Compartir**. Compartir un campo
+abre el menú nativo Android con solo su valor normalizado; cada acción requiere
+un toque explícito. **Copiar todo** y **Compartir todo** usan el mismo texto
+etiquetado, con todos los campos registrados y sin selector de modalidades.
+Compartir todo envía un solo `ACTION_SEND` y el receptor decide cómo
+interpretarlo. La estrategia automática de múltiples mensajes fue descartada.
+El formato completo es provisional hasta probarlo en BDVApp, BanescoMóvil y
+BNC APP; véase la [matriz de compatibilidad](BANK_CLIPBOARD_COMPATIBILITY.md)
+y el [registro de la prueba de WhatsApp](WHATSAPP_SHARING.md).
 
-Por ejemplo, al elegir solo los datos de Pago Móvil, el texto podría verse así
-(datos ficticios):
+Ejemplo del texto para una tarjeta con datos de Pago Móvil (datos ficticios):
 
 ```text
-Pago Móvil
 Banco: Banesco (0134)
 Cédula: V-12345678
 Teléfono: 04120000000
 ```
 
-Se mantiene la copia individual del código bancario, la identificación, el
-número de cuenta, el teléfono y otros campos pertinentes. Los campos y
-formatos exactos del contenido compartido siguen pendientes de aprobación.
+Cada fila copia o comparte su propio valor normalizado, sin alterar la tarjeta.
+El detalle y el listado reutilizan el mismo formateador para copiar o compartir
+todo. Los formatos bancarios y las pruebas pendientes están en
+[compatibilidad de portapapeles](BANK_CLIPBOARD_COMPATIBILITY.md).
+
+### Conservación de comprobantes
 
 Una captura bancaria existente entra por la galería, igual que cualquier otra
 imagen. Si se borra la imagen original de la galería, el comprobante guardado
@@ -173,7 +178,7 @@ quedan para una fase posterior.
 | Primer ingreso | Splash, inicio vacío, selector de plantilla. |
 | Registro | Formularios de las cinco plantillas de tarjetas, comprobante y categoría; selector de cámara o galería. |
 | Consulta | Inicio con datos, listas y detalles de tarjetas y comprobantes, visor ampliado de imagen. |
-| Uso | Menú de modalidades de compartir, confirmación de copiado y menú nativo del sistema. |
+| Uso | Copia/compartir por campo, copia/compartir completo, confirmación de copiado y menú nativo del sistema. |
 | Organización | Resultados de búsqueda, filtros y ordenamiento, menú de acciones, confirmación de eliminación, administración de categorías. |
 | Configuración | Configuración general, apariencia, almacenamiento, privacidad y acerca de la aplicación. |
 
@@ -185,18 +190,16 @@ selectores pueden ser diálogos u hojas inferiores.
 
 | Orden | Área | Decisión |
 | --- | --- | --- |
-| 1 | Producto | Acordar formato de copiado, contenido por modalidad y mantenimiento del catálogo local. |
-| 2 | UX/UI | Validar el flujo de Datos bancarios implementado y definir cómo ofrecer copiado y uso compartido sin acciones redundantes. |
+| 1 | Producto | Definir cómo mantener el catálogo local y revisar los resultados reales de compatibilidad bancaria. |
+| 2 | UX/UI | Revisar las acciones individuales de copiar y compartir sobre la tarjeta. |
 | 3 | Arquitectura | Evaluar el almacenamiento privado de imágenes antes de implementar comprobantes. |
 | 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir categorías predefinidas o personalizadas, filtros, ordenamiento y recientes; alcance de comprobantes; identificador y firma de distribución de Android; política de copias automáticas del SO. |
 
 ## Funcionalidades pendientes de validación técnica
 
-- **Campos como mensajes independientes.** Investigar si los mecanismos
-  autorizados del sistema operativo y de las aplicaciones receptoras permiten
-  enviar varios mensajes como se espera. No se contemplan simulación de
-  pulsaciones, uso indebido de accesibilidad ni control no autorizado de
-  WhatsApp. No incorporar la modalidad sin validación y aprobación.
+- **Reconocimiento del texto completo por bancos.** El formato se basa en
+  información pública, pero aún debe comprobarse en BDVApp, BanescoMóvil y
+  BNC APP sin completar transacciones.
 - **Tarjeta HTML autónoma.** Evaluar en Android e iOS si el receptor puede abrir
   un archivo local, sin servidor ni MeloPego, y copiar campos con sus botones.
   Los visores, navegadores y mensajería pueden bloquear JavaScript o el acceso
@@ -228,7 +231,7 @@ selectores pueden ser diálogos u hojas inferiores.
 
 ## Siguiente etapa recomendada
 
-Tras revisar el flujo de **Datos bancarios** con datos ficticios, definir cómo
-copiar un campo o el conjunto y qué texto ofrecer al abrir el menú nativo de
-compartir. Acordar ejemplos y criterios de aceptación antes de implementar esas
-acciones.
+Completar con datos ficticios la matriz de reconocimiento de
+[formatos bancarios](BANK_CLIPBOARD_COMPATIBILITY.md) en BDVApp, BanescoMóvil
+y BNC APP. Mantener compartir mensajes como operaciones independientes y
+explícitas del usuario.

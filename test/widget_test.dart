@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -281,7 +282,7 @@ void main() {
       }
       if (account.isNotEmpty) await _enter(tester, 'Número de cuenta', account);
       await _tap(tester, find.text('Guardar tarjeta'));
-      expect(find.text('Detalle de tarjeta'), findsOneWidget);
+      expect(find.text('Datos bancarios'), findsOneWidget);
       expect(find.text(methods), findsOneWidget);
       final card = (await store.cards).single;
       expect(card.phone, phone.isEmpty ? null : '04120000000');
@@ -312,7 +313,8 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, find.text('Ver tarjetas'));
     await _tap(tester, find.text('Banesco · Persona de prueba'));
-    await _tap(tester, find.byTooltip('Editar tarjeta'));
+    await _tap(tester, find.byTooltip('Acciones de tarjeta'));
+    await _tap(tester, find.text('Editar tarjeta'));
     expect(
       tester.widget<TextField>(_field('Número de documento')).controller!.text,
       '00123456',
@@ -334,14 +336,154 @@ void main() {
     expect(find.text('Mi tarjeta de prueba'), findsOneWidget);
     expect((await store.cards).single.id, id);
     expect((await store.cards).single.accountType, isNull);
+    await _tap(tester, find.byTooltip('Acciones de tarjeta'));
     await _tap(tester, find.text('Eliminar tarjeta'));
     expect(find.text('¿Eliminar esta tarjeta?'), findsOneWidget);
     await _tap(tester, find.text('Cancelar'));
     expect(find.text('Mi tarjeta de prueba'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Acciones de tarjeta'));
     await _tap(tester, find.text('Eliminar tarjeta'));
     await _tap(tester, find.text('Eliminar'));
     expect(find.text('Aún no hay tarjetas'), findsOneWidget);
     await _tap(tester, find.text('Inicio'));
     expect(find.text('Crear primer registro'), findsOneWidget);
+  });
+
+  testWidgets('Cada campo y el texto completo se copian y comparten igual', (
+    tester,
+  ) async {
+    final store = await _pumpApp(tester);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const sharing = MethodChannel('melopego/sharing');
+    final clipboard = <String>[];
+    final shared = <String>[];
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        clipboard.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    messenger.setMockMethodCallHandler(sharing, (call) async {
+      if (call.method == 'showsClipboardPreview') return true;
+      if (call.method == 'shareText') {
+        shared.add(call.arguments as String);
+      }
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(sharing, null);
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+    await store.save(
+      const BankCard(
+        bankCode: '0134',
+        documentType: DocumentType.venezuelan,
+        documentNumber: '00123456',
+        phone: '04120000000',
+        accountNumber: '01340000000000000000',
+        accountType: BankAccountType.checking,
+        holder: 'Persona de prueba',
+        alias: 'Alias interno',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Ver tarjetas'));
+    const text =
+        'Banco: Banesco (0134)\nCédula: V-00123456\n'
+        'Teléfono: 04120000000\nCuenta: 01340000000000000000\n'
+        'Titular: Persona de prueba\nTipo de cuenta: Corriente';
+    await _tap(tester, find.byTooltip('Copiar todo'));
+    await _tap(tester, find.byTooltip('Compartir todo'));
+    await _tap(tester, find.text('Alias interno'));
+    expect(find.text('V-00.123.456'), findsOneWidget);
+    expect(find.text('0412-0000000'), findsOneWidget);
+    const values = {
+      'banco': 'Banesco',
+      'código bancario': '0134',
+      'cédula': '00123456',
+      'teléfono': '04120000000',
+      'cuenta': '01340000000000000000',
+      'titular': 'Persona de prueba',
+      'tipo de cuenta': 'Corriente',
+    };
+    for (final entry in values.entries) {
+      final label = entry.key;
+      await _tap(tester, find.byTooltip('Copiar $label'));
+      expect(clipboard.last, entry.value);
+      await _tap(tester, find.byTooltip('Compartir $label'));
+      expect(shared.last, entry.value);
+    }
+    expect(find.text('Copiado'), findsNothing);
+    await _tap(tester, find.text('Copiar todo'));
+    await _tap(tester, find.text('Compartir todo'));
+    expect(find.text('Datos bancarios'), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+    expect(clipboard.first, text);
+    expect(clipboard.last, text);
+    expect(shared, [text, ...values.values, text]);
+    final saved = (await store.cards).single;
+    expect(saved.bankCode, '0134');
+    expect(saved.documentNumber, '00123456');
+    expect(saved.phone, '04120000000');
+    expect(saved.accountNumber, '01340000000000000000');
+    expect(saved.holder, 'Persona de prueba');
+    expect(saved.alias, 'Alias interno');
+  });
+
+  testWidgets('Las dos acciones de una fila caben en una pantalla estrecha', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(720, 1600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = await _pumpApp(tester);
+    await store.save(
+      const BankCard(
+        bankCode: '0134',
+        documentType: DocumentType.venezuelan,
+        documentNumber: '00123456',
+        accountNumber: '01340000000000000000',
+        accountType: BankAccountType.checking,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Ver tarjetas'));
+    await _tap(tester, find.text('Banesco'));
+    final accountRow = find.ancestor(
+      of: find.text('Cuenta'),
+      matching: find.byType(ListTile),
+    );
+    await tester.ensureVisible(accountRow);
+    await tester.pumpAndSettle();
+    expect(find.text('0134 0000 0000 0000 0000'), findsOneWidget);
+    expect(find.byTooltip('Copiar cuenta'), findsOneWidget);
+    expect(find.byTooltip('Compartir cuenta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Los campos vacíos no muestran acciones de copiar o compartir', (
+    tester,
+  ) async {
+    final store = await _pumpApp(tester);
+    await store.save(
+      const BankCard(
+        bankCode: '0134',
+        documentType: DocumentType.venezuelan,
+        documentNumber: '00123456',
+        phone: '04120000000',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Ver tarjetas'));
+    await _tap(tester, find.text('Banesco'));
+    for (final label in ['banco', 'código bancario', 'cédula', 'teléfono']) {
+      expect(find.byTooltip('Copiar $label'), findsOneWidget);
+      expect(find.byTooltip('Compartir $label'), findsOneWidget);
+    }
+    for (final label in ['cuenta', 'titular', 'tipo de cuenta']) {
+      expect(find.byTooltip('Copiar $label'), findsNothing);
+      expect(find.byTooltip('Compartir $label'), findsNothing);
+    }
   });
 }

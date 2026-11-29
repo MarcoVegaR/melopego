@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/bank_cards_store.dart';
 import '../domain/bank_card.dart';
+import '../domain/bank_card_text.dart';
+import 'bank_card_actions.dart';
 import 'bank_card_form.dart';
 import 'bank_cards_content.dart';
 
@@ -100,28 +102,27 @@ class _BankCardDetailState extends State<_BankCardDetail> {
   Widget build(BuildContext context) {
     final card = widget.card;
     final theme = Theme.of(context);
-    final rows = [
-      if (card.alias != null)
-        ('Banco', '${card.bankName} · ${card.bankCode}')
-      else
-        ('Código bancario', card.bankCode),
-      if (card.holder case final value?) ('Titular', value),
-      (card.documentType.label, card.documentNumber),
-      if (card.phone case final value?) ('Teléfono de Pago Móvil', value),
-      if (card.accountNumber case final value?) ('Número de cuenta', value),
-      if (card.accountType case final value?) ('Tipo de cuenta', value.label),
-    ];
+    final colors = theme.colorScheme;
+    final rows = bankCardFields(card);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Detalle de tarjeta'),
+        title: const Text('Datos bancarios'),
         actions: [
-          IconButton(
-            tooltip: 'Editar tarjeta',
-            onPressed: _deleting
-                ? null
-                : () => context.go('/cards/${card.id}/edit'),
-            icon: const Icon(Icons.edit_outlined),
+          PopupMenuButton<bool>(
+            tooltip: 'Acciones de tarjeta',
+            enabled: !_deleting,
+            onSelected: (delete) {
+              if (delete) {
+                _delete();
+              } else {
+                context.go('/cards/${card.id}/edit');
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: false, child: Text('Editar tarjeta')),
+              PopupMenuItem(value: true, child: Text('Eliminar tarjeta')),
+            ],
           ),
         ],
       ),
@@ -129,34 +130,78 @@ class _BankCardDetailState extends State<_BankCardDetail> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(card.title, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 4),
-            Text(
-              card.paymentMethods,
-              style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: colors.primaryContainer,
+                  foregroundColor: colors.onPrimaryContainer,
+                  child: const Icon(Icons.account_balance_outlined),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(card.title, style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: 4),
+                      Text(
+                        card.paymentMethods,
+                        style: TextStyle(color: colors.onPrimaryContainer),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Card(
               child: Column(
                 children: [
-                  for (final (index, (label, value)) in rows.indexed) ...[
+                  for (final (index, field) in rows.indexed) ...[
                     if (index > 0) const Divider(height: 1),
-                    ListTile(title: Text(label), subtitle: Text(value)),
+                    ListTile(
+                      title: Text(field.label),
+                      subtitle: Text(field.display, softWrap: true),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Copiar ${field.label.toLowerCase()}',
+                            icon: const Icon(Icons.content_copy_outlined),
+                            onPressed: () => copyBankText(context, field.copy),
+                          ),
+                          IconButton(
+                            tooltip: 'Compartir ${field.label.toLowerCase()}',
+                            icon: const Icon(Icons.share_outlined),
+                            color: colors.primary,
+                            onPressed: () => shareBankText(context, field.copy),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ],
               ),
             ),
             const SizedBox(height: 16),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
+            OverflowBar(
+              spacing: 8,
+              overflowSpacing: 8,
+              alignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      copyBankText(context, formatBankCardText(card)),
+                  icon: const Icon(Icons.content_copy_outlined),
+                  label: const Text('Copiar todo'),
                 ),
-                onPressed: _deleting ? null : _delete,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Eliminar tarjeta'),
-              ),
+                FilledButton.icon(
+                  onPressed: () =>
+                      shareBankText(context, formatBankCardText(card)),
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Compartir todo'),
+                ),
+              ],
             ),
           ],
         ),

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/empty_state.dart';
 import '../data/bank_cards_store.dart';
+import '../domain/bank_card_text.dart';
+import 'bank_card_actions.dart';
 import 'bank_cards_content.dart';
 
 class CardsScreen extends StatelessWidget {
@@ -56,7 +58,23 @@ class CardsScreen extends StatelessWidget {
                       card.paymentMethods,
                     ].join('\n'),
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Copiar todo',
+                        icon: const Icon(Icons.content_copy_outlined),
+                        onPressed: () =>
+                            copyBankText(context, formatBankCardText(card)),
+                      ),
+                      IconButton(
+                        tooltip: 'Compartir todo',
+                        icon: const Icon(Icons.share_outlined),
+                        onPressed: () =>
+                            shareBankText(context, formatBankCardText(card)),
+                      ),
+                    ],
+                  ),
                   onTap: () => context.go('/cards/${card.id}'),
                 ),
               );

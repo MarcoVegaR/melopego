@@ -5,6 +5,9 @@ frecuente. Se desarrolla como proyecto de aprendizaje con Flutter. El flujo
 inicial incluye el splash nativo, Inicio y el selector de seis plantillas.
 **Datos bancarios** es la única plantilla disponible: permite guardar, consultar,
 editar y eliminar tarjetas para transferencias, Pago Móvil o ambas modalidades.
+Desde el detalle puedes copiar o compartir cada campo, o copiar/compartir todos
+los datos con el menú nativo de Android. El listado también ofrece accesos
+rápidos para copiar y compartir todos los datos.
 
 ## Preparar el entorno
 
@@ -56,3 +59,5 @@ en emulador se ejecuta en PR y manualmente.
 - [Contexto del producto](docs/PROJECT_CONTEXT.md)
 - [Línea base técnica](docs/PROJECT_BASELINE.md)
 - [Catálogo y validaciones bancarias](docs/VENEZUELAN_BANKING_RULES.md)
+- [Copia y uso compartido por WhatsApp](docs/WHATSAPP_SHARING.md)
+- [Formato y compatibilidad bancaria](docs/BANK_CLIPBOARD_COMPATIBILITY.md)

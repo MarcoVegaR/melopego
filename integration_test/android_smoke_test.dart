@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,7 @@ String _testDatabase() {
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
@@ -59,8 +61,7 @@ void main() {
 
     expect(find.text('MeloPego'), findsOneWidget);
     expect(find.text('Tus datos, siempre a mano'), findsOneWidget);
-    await tester.tap(find.text('Crear primer registro'));
-    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Crear primer registro'));
     expect(find.text('Nuevo registro'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     for (final label in [
@@ -141,9 +142,20 @@ void main() {
     await _enter(tester, 'Número de cuenta', '0134-0000-00-0000000000');
     await _enter(tester, 'Alias de la tarjeta (opcional)', 'Tarjeta de prueba');
     await _tap(tester, find.text('Guardar tarjeta'));
-    await _waitForText(tester, 'Detalle de tarjeta');
+    await _waitForText(tester, 'Datos bancarios');
     expect(find.text('Pago Móvil y transferencia'), findsOneWidget);
-    expect(find.text('04120000000'), findsOneWidget);
+    expect(find.text('0412-0000000'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Copiar teléfono'));
+    expect(
+      (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+      '04120000000',
+    );
+    await _tap(tester, find.text('Copiar todo'));
+    expect(
+      (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+      'Banco: Banesco (0134)\nCédula: V-00123456\n'
+      'Teléfono: 04120000000\nCuenta: 01340000000000000000',
+    );
     final original = (await first.cards).single;
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -159,9 +171,10 @@ void main() {
     expect(find.text('Tus registros'), findsOneWidget);
     await _tap(tester, find.text('Ver tarjetas'));
     await _tap(tester, find.text('Tarjeta de prueba'));
-    expect(find.text('00123456'), findsOneWidget);
-    expect(find.text('01340000000000000000'), findsOneWidget);
-    await _tap(tester, find.byTooltip('Editar tarjeta'));
+    expect(find.text('V-00.123.456'), findsOneWidget);
+    expect(find.text('0134 0000 0000 0000 0000'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Acciones de tarjeta'));
+    await _tap(tester, find.text('Editar tarjeta'));
     expect(find.text('Tarjeta de prueba'), findsOneWidget);
     await _enter(tester, 'Alias de la tarjeta (opcional)', 'Tarjeta editada');
     await _tap(tester, find.text('Guardar tarjeta'));
@@ -171,6 +184,7 @@ void main() {
     expect(edited.createdAt, original.createdAt);
     expect(edited.updatedAt!.isAfter(original.updatedAt!), isTrue);
 
+    await _tap(tester, find.byTooltip('Acciones de tarjeta'));
     await _tap(tester, find.text('Eliminar tarjeta'));
     await _tap(tester, find.text('Eliminar'));
     await _waitForText(tester, 'Aún no hay tarjetas');
