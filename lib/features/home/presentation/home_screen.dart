@@ -88,6 +88,12 @@ class _HomeWithCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final favorites = cards.where((card) => card.isFavorite).toList();
+    final otherCards = cards.where((card) => !card.isFavorite).toList();
+    final items = <Object>[
+      if (favorites.isNotEmpty) ...['Favoritos', ...favorites],
+      if (otherCards.isNotEmpty) ...['Mis registros', ...otherCards],
+    ];
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.go('/records/new'),
@@ -99,19 +105,17 @@ class _HomeWithCards extends StatelessWidget {
       body: SafeArea(
         child: ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-          itemCount: cards.length + 1,
+          itemCount: items.length,
           separatorBuilder: (context, index) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
-            if (index == 0) {
+            final item = items[index];
+            if (item is String) {
               return Semantics(
                 header: true,
-                child: Text(
-                  'Mis registros',
-                  style: theme.textTheme.headlineSmall,
-                ),
+                child: Text(item, style: theme.textTheme.headlineSmall),
               );
             }
-            final card = cards[index - 1];
+            final card = item as SavedRecord;
             return SavedRecordTile(
               key: ValueKey(card.identity),
               record: card,

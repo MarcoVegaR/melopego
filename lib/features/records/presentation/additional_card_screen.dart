@@ -12,6 +12,8 @@ import '../../texts/domain/text_card.dart';
 import '../../texts/presentation/text_card_form.dart';
 import '../data/additional_cards_store.dart';
 import '../domain/additional_card.dart';
+import '../domain/saved_record.dart';
+import 'record_organization.dart';
 import 'additional_card_form.dart';
 
 IconData additionalCardIcon(AdditionalCard card) => switch (card) {
@@ -121,24 +123,18 @@ class _AdditionalDetailState extends State<_AdditionalDetail> {
     final url = card is PaymentCard ? card.paymentUrl : null;
     final fields = card.fields;
     final isText = card is TextCard;
+    final record = SavedAdditional(card);
     return Scaffold(
       appBar: AppBar(
         title: Text(card.kind.label),
         actions: [
-          PopupMenuButton<bool>(
+          FavoriteButton(record: record),
+          RecordDetailMenu(
+            record: record,
             tooltip: 'Acciones del registro',
             enabled: !_deleting,
-            onSelected: (delete) {
-              if (delete) {
-                _delete();
-              } else {
-                context.push('${card.kind.detailPath(card.id!)}/edit');
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: false, child: Text('Editar')),
-              PopupMenuItem(value: true, child: Text('Eliminar')),
-            ],
+            onEdit: () => context.push('${record.path}/edit'),
+            onDelete: _delete,
           ),
         ],
       ),
@@ -155,7 +151,7 @@ class _AdditionalDetailState extends State<_AdditionalDetail> {
               ),
               title: Text(card.title, style: theme.textTheme.headlineSmall),
             ),
-            const SizedBox(height: 12),
+            RecordOrganizationSection(categoryId: record.categoryId),
             Card(
               child: isText
                   ? Padding(

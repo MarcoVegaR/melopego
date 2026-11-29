@@ -61,6 +61,7 @@ class _BillingCardFormState extends State<BillingCardForm> {
   @override
   Widget build(BuildContext context) => AdditionalCardForm(
     store: widget.store,
+    categoryId: widget.card?.categoryId,
     title: widget.card == null
         ? 'Nueva tarjeta de facturación'
         : 'Editar datos de facturación',

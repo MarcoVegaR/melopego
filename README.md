@@ -7,10 +7,16 @@ Puedes crear, consultar, editar y eliminar **Datos bancarios** (transferencias y
 Pago Móvil), **Dirección**, **Datos de facturación**, **Texto libre** y **Otros
 medios de pago** (Zelle, Binance Pay, PayPal y Otro). **Comprobante** está
 reservada para la Fase 11. Las validaciones y el almacenamiento funcionan sin red.
-Inicio muestra **Mis registros** del más reciente al más antiguo. Puedes abrir
-una tarjeta, copiar todos sus datos, compartirlos con el menú nativo de Android
-o pulsar **Nuevo registro** para crear otra. Tarjetas conserva estos accesos y
-desde el detalle también puedes copiar o compartir campos individuales.
+Marca con la estrella las tarjetas que quieras ver primero en **Favoritos**
+de Inicio. Las demás quedan en **Mis registros**. Tarjetas conserva un solo
+listado cronológico. Crea categorías en **Ajustes → Categorías**, desde un
+formulario o desde el detalle. Cada registro puede tener una categoría;
+eliminarla deja sus registros sin categoría y conserva sus favoritos.
+
+Puedes abrir una tarjeta, copiar sus datos, compartirlos con el menú nativo
+de Android o pulsar **Nuevo registro** para crear otra. Desde el detalle
+también puedes copiar o compartir campos individuales. Las categorías y
+favoritos quedan dentro de MeloPego.
 Texto libre copia y comparte exactamente el contenido guardado. MeloPego abre
 en otra aplicación los enlaces de ubicación y PayPal.Me solo cuando pulsas
 la acción correspondiente. Las tarjetas de pago guardan datos de recepción.
@@ -49,8 +55,8 @@ flutter build apk --debug
 `flutter test` no necesita un dispositivo. Las pruebas de `integration_test/`
 ejecutan en Android la navegación, la migración, la reapertura de SQLite y el
 flujo de acceso rápido desde Inicio en bases aisladas con datos ficticios.
-La suite comprueba la migración a SQLite v4, los cinco tipos en la lista mixta,
-el portapapeles Android y la reapertura y eliminación de los registros de prueba.
+La suite comprueba la migración a SQLite v5, la conservación de los cinco tipos,
+el portapapeles Android y la persistencia de categorías y favoritos.
 Verifica el dispositivo y el usuario Android de destino; usa preferentemente
 un emulador, dispositivo o perfil dedicado a pruebas. Para elegir un perfil
 Android, añade `--device-user <id-usuario>`. Flutter desinstala la app al

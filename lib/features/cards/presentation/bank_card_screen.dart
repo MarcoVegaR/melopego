@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/record_field_tile.dart';
 import '../../../core/widgets/text_actions.dart';
+import '../../records/domain/saved_record.dart';
+import '../../records/presentation/record_organization.dart';
 import '../data/bank_cards_store.dart';
 import '../domain/bank_card.dart';
 import '../domain/bank_card_text.dart';
@@ -105,25 +107,21 @@ class _BankCardDetailState extends State<_BankCardDetail> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final rows = bankCardFields(card);
+    final record = SavedBank(card);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Datos bancarios'),
         actions: [
-          PopupMenuButton<bool>(
+          FavoriteButton(record: record),
+          RecordDetailMenu(
+            record: record,
             tooltip: 'Acciones de tarjeta',
             enabled: !_deleting,
-            onSelected: (delete) {
-              if (delete) {
-                _delete();
-              } else {
-                context.push('/cards/${card.id}/edit');
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: false, child: Text('Editar tarjeta')),
-              PopupMenuItem(value: true, child: Text('Eliminar tarjeta')),
-            ],
+            onEdit: () => context.push('${record.path}/edit'),
+            onDelete: _delete,
+            editLabel: 'Editar tarjeta',
+            deleteLabel: 'Eliminar tarjeta',
           ),
         ],
       ),
@@ -154,7 +152,7 @@ class _BankCardDetailState extends State<_BankCardDetail> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            RecordOrganizationSection(categoryId: record.categoryId),
             Card(
               child: Column(
                 children: [

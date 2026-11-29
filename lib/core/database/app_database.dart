@@ -1,12 +1,21 @@
 import 'package:sqflite/sqflite.dart';
 
-const _schemaVersion = 4;
+const _schemaVersion = 5;
+
+const recordTables = [
+  'bank_cards',
+  'address_cards',
+  'billing_cards',
+  'text_cards',
+  'payment_cards',
+];
 
 /// Relative names resolve inside the app's private database directory.
 Future<Database> openAppDatabase({String path = 'melopego.db'}) {
   return openDatabase(
     path,
     version: _schemaVersion,
+    onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onUpgrade: (db, oldVersion, newVersion) async {
       if (oldVersion < 2) {
         await db.execute('''
@@ -93,6 +102,27 @@ Future<Database> openAppDatabase({String path = 'melopego.db'}) {
             )
           )
         ''');
+      }
+      if (oldVersion < 5) {
+        await db.execute('''
+          CREATE TABLE categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            normalized_name TEXT NOT NULL UNIQUE,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          )
+        ''');
+        for (final table in recordTables) {
+          await db.execute(
+            'ALTER TABLE $table ADD COLUMN category_id INTEGER '
+            'REFERENCES categories(id) ON DELETE SET NULL',
+          );
+          await db.execute(
+            'ALTER TABLE $table ADD COLUMN is_favorite INTEGER NOT NULL '
+            'DEFAULT 0 CHECK (is_favorite IN (0, 1))',
+          );
+        }
       }
     },
   );

@@ -44,6 +44,8 @@ class BillingCard extends AdditionalCard {
     super.alias,
     super.createdAt,
     super.updatedAt,
+    super.categoryId,
+    super.isFavorite,
     required this.name,
     required this.documentKind,
     required this.documentNumber,

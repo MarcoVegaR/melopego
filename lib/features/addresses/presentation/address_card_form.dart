@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../categories/domain/category.dart';
+import '../../categories/presentation/category_picker.dart';
 import '../data/address_cards_store.dart';
 import '../domain/address_card.dart';
 import '../domain/address_validation.dart';
@@ -32,10 +34,12 @@ class _AddressCardFormState extends State<AddressCardForm> {
   bool _saving = false;
   bool _confirming = false;
   bool _submitted = false;
+  CategoryChoice? _category;
 
   bool get _dirty {
     final card = widget.card;
-    return _alias.text != (card?.alias ?? '') ||
+    return _category != null ||
+        _alias.text != (card?.alias ?? '') ||
         _address.text != (card?.address ?? '') ||
         _reference.text != (card?.reference ?? '') ||
         _url.text != (card?.locationUrl ?? '') ||
@@ -111,6 +115,7 @@ class _AddressCardFormState extends State<AddressCardForm> {
           contactName: optionalAddressText(_name.text),
           contactPhone: optionalAddressText(normalizeContactPhone(_phone.text)),
         ),
+        category: _category,
       );
       if (!mounted) return;
       if (widget.card != null) {
@@ -177,6 +182,17 @@ class _AddressCardFormState extends State<AddressCardForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  CategoryField(
+                    categoryId: _category == null
+                        ? widget.card?.categoryId
+                        : _category!.id,
+                    enabled: !_saving,
+                    onChanged: (choice) => setState(() {
+                      _category = choice.id == widget.card?.categoryId
+                          ? null
+                          : choice;
+                    }),
+                  ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(

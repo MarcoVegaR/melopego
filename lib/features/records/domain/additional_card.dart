@@ -19,6 +19,8 @@ abstract class AdditionalCard {
     this.alias,
     this.createdAt,
     this.updatedAt,
+    this.categoryId,
+    this.isFavorite = false,
   });
 
   final AdditionalCardKind kind;
@@ -26,6 +28,8 @@ abstract class AdditionalCard {
   final String? alias;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final int? categoryId;
+  final bool isFavorite;
 
   String get title;
   List<({String label, String value})> get fields;

@@ -11,9 +11,13 @@ import 'package:melopego/features/billing/domain/billing_card.dart';
 import 'package:melopego/features/cards/data/bank_cards_store.dart';
 import 'package:melopego/features/cards/domain/bank_card.dart';
 import 'package:melopego/features/cards/presentation/bank_card_list_item.dart';
+import 'package:melopego/features/categories/data/organization_store.dart';
+import 'package:melopego/features/categories/domain/category.dart';
 import 'package:melopego/features/payments/domain/payment_card.dart';
 import 'package:melopego/features/records/data/additional_cards_store.dart';
 import 'package:melopego/features/records/domain/additional_card.dart';
+import 'package:melopego/features/records/domain/saved_record.dart';
+import 'package:melopego/features/records/presentation/saved_records_content.dart';
 import 'package:melopego/features/texts/domain/text_card.dart';
 
 class _MemoryAdditionalCards extends AdditionalCardsStore {
@@ -23,7 +27,7 @@ class _MemoryAdditionalCards extends AdditionalCardsStore {
   Future<List<AdditionalCard>> get cards async => _items.values.toList();
 
   @override
-  Future<int> save(AdditionalCard card) async {
+  Future<int> save(AdditionalCard card, {CategoryChoice? category}) async {
     final ids = _items.keys
         .where((key) => key.$1 == card.kind)
         .map((key) => key.$2);
@@ -34,8 +38,11 @@ class _MemoryAdditionalCards extends AdditionalCardsStore {
     _items[key] = AdditionalCardsStore.cardFromRow(card.kind, {
       ...AdditionalCardsStore.cardColumns(card),
       'id': id,
-      'created_at': (_items[key]?.createdAt ?? now).millisecondsSinceEpoch,
+      'created_at': (_items[key]?.createdAt ?? card.createdAt ?? now)
+          .millisecondsSinceEpoch,
       'updated_at': now.millisecondsSinceEpoch,
+      'category_id': category == null ? _items[key]?.categoryId : category.id,
+      'is_favorite': _items[key]?.isFavorite == true ? 1 : 0,
     });
     notifyListeners();
     return id;
@@ -45,6 +52,98 @@ class _MemoryAdditionalCards extends AdditionalCardsStore {
   Future<void> delete(AdditionalCardKind kind, int id) async {
     _items.remove((kind, id));
     notifyListeners();
+  }
+
+  void setOrganization(
+    AdditionalCardKind kind,
+    int id,
+    Map<String, Object?> metadata,
+  ) {
+    final key = (kind, id);
+    final card = _items[key]!;
+    _items[key] = AdditionalCardsStore.cardFromRow(kind, {
+      ...AdditionalCardsStore.cardColumns(card),
+      'id': id,
+      'created_at': card.createdAt!.millisecondsSinceEpoch,
+      'updated_at': card.updatedAt!.millisecondsSinceEpoch,
+      'category_id': card.categoryId,
+      'is_favorite': card.isFavorite ? 1 : 0,
+      ...metadata,
+    });
+  }
+}
+
+class _MemoryOrganization extends OrganizationStore {
+  _MemoryOrganization(this.records);
+
+  final _MemoryAdditionalCards records;
+  final _names = <int, String>{};
+  int _nextId = 1;
+  bool failRead = false;
+  bool failWrite = false;
+
+  @override
+  Future<List<RecordCategory>> get categories async {
+    if (failRead) throw StateError('Read failed');
+    final names = _names.entries.toList()
+      ..sort(
+        (a, b) =>
+            normalizeCategoryName(a.value)
+                .compareTo(normalizeCategoryName(b.value)),
+      );
+    return [
+      for (final name in names)
+        RecordCategory(
+          id: name.key,
+          name: name.value,
+          recordCount: records._items.values
+              .where((record) => record.categoryId == name.key)
+              .length,
+        ),
+    ];
+  }
+
+  @override
+  Future<int> saveCategory(String name, {int? id}) async {
+    if (failWrite) throw StateError('Write failed');
+    if (_names.entries.any(
+      (entry) =>
+          entry.key != id &&
+          normalizeCategoryName(entry.value) == normalizeCategoryName(name),
+    )) {
+      throw const DuplicateCategoryName();
+    }
+    final savedId = id ?? _nextId++;
+    _names[savedId] = name.trim();
+    refresh();
+    return savedId;
+  }
+
+  @override
+  Future<void> setFavorite(RecordKind kind, int id, bool favorite) async {
+    if (failWrite) throw StateError('Write failed');
+    records.setOrganization(AdditionalCardKind.values.byName(kind.name), id, {
+      'is_favorite': favorite ? 1 : 0,
+    });
+  }
+
+  @override
+  Future<void> setCategory(RecordKind kind, int id, int? categoryId) async {
+    if (failWrite) throw StateError('Write failed');
+    records.setOrganization(AdditionalCardKind.values.byName(kind.name), id, {
+      'category_id': categoryId,
+    });
+  }
+
+  @override
+  Future<void> deleteCategory(int id) async {
+    _names.remove(id);
+    for (final card in await records.cards) {
+      if (card.categoryId == id) {
+        records.setOrganization(card.kind, card.id!, {'category_id': null});
+      }
+    }
+    refresh();
   }
 }
 
@@ -56,8 +155,10 @@ class _MemoryBankCards extends BankCardsStore {
   Future<List<BankCard>> get cards async => _items.reversed.toList();
 
   @override
-  Future<int> save(BankCard card) async {
+  Future<int> save(BankCard card, {CategoryChoice? category}) async {
     final id = card.id ?? _nextId++;
+    final index = _items.indexWhere((item) => item.id == id);
+    final previous = index < 0 ? null : _items[index];
     final saved = BankCard(
       id: id,
       bankCode: card.bankCode,
@@ -68,8 +169,9 @@ class _MemoryBankCards extends BankCardsStore {
       accountType: card.accountType,
       holder: card.holder,
       alias: card.alias,
+      categoryId: category == null ? previous?.categoryId : category.id,
+      isFavorite: previous?.isFavorite ?? false,
     );
-    final index = _items.indexWhere((item) => item.id == id);
     if (index < 0) {
       _items.add(saved);
     } else {
@@ -110,8 +212,9 @@ class _MemoryAddresses extends AddressCardsStore {
   Future<List<AddressCard>> get cards async => List.of(_items);
 
   @override
-  Future<int> save(AddressCard card) async {
+  Future<int> save(AddressCard card, {CategoryChoice? category}) async {
     final id = card.id ?? _nextId++;
+    final previous = _items.where((item) => item.id == id).firstOrNull;
     _items.removeWhere((item) => item.id == id);
     _items.add(
       AddressCard(
@@ -122,6 +225,8 @@ class _MemoryAddresses extends AddressCardsStore {
         locationUrl: card.locationUrl,
         contactName: card.contactName,
         contactPhone: card.contactPhone,
+        categoryId: category == null ? previous?.categoryId : category.id,
+        isFavorite: previous?.isFavorite ?? false,
       ),
     );
     notifyListeners();
@@ -139,6 +244,7 @@ Future<_MemoryBankCards> _pumpApp(
   WidgetTester tester, {
   _MemoryAddresses? addresses,
   _MemoryAdditionalCards? additional,
+  OrganizationStore? organization,
 }) async {
   final store = _MemoryBankCards();
   addTearDown(store.dispose);
@@ -151,6 +257,7 @@ Future<_MemoryBankCards> _pumpApp(
       bankCards: store,
       addressCards: addressStore,
       additionalCards: additionalStore,
+      organization: organization,
     ),
   );
   await tester.pumpAndSettle();
@@ -204,6 +311,224 @@ Future<void> _fillRequired(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'Favoritos mueven el registro en Inicio sin abrirlo ni cambiar Tarjetas',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.binding.setSurfaceSize(const Size(391, 848));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final cards = _MemoryAdditionalCards();
+      final organization = _MemoryOrganization(cards);
+      addTearDown(organization.dispose);
+      await _pumpApp(tester, additional: cards, organization: organization);
+      await cards.save(
+        TextCard(
+          alias: 'Nota anterior',
+          content: 'Texto de prueba',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      );
+      await cards.save(
+        PaymentCard(
+          alias: 'Pago reciente',
+          method: PaymentMethod.zelle,
+          email: 'qa@example.com',
+          createdAt: DateTime(2026, 1, 2),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Finder star(String title, {bool active = false}) => find.descendant(
+        of: find.ancestor(
+          of: find.text(title),
+          matching: find.byType(SavedRecordTile),
+        ),
+        matching: find.byTooltip(
+          active ? 'Quitar de favoritos' : 'Agregar a favoritos',
+        ),
+      );
+      expect(find.text('Favoritos'), findsNothing);
+      expect(
+        tester.getSemantics(star('Nota anterior')).getSemanticsData().tooltip,
+        'Agregar a favoritos',
+      );
+      organization.failWrite = true;
+      await _tap(tester, star('Nota anterior'));
+      expect(
+        find.text('No se cambió el favorito. Inténtalo de nuevo.'),
+        findsOneWidget,
+      );
+      expect(star('Nota anterior'), findsOneWidget);
+      organization.failWrite = false;
+      await _tap(tester, star('Nota anterior'));
+      expect(find.text('Favoritos'), findsOneWidget);
+      expect(find.text('Mis registros'), findsOneWidget);
+      expect(find.text('Nota anterior'), findsOneWidget);
+      expect(
+        tester
+            .getSemantics(star('Nota anterior', active: true))
+            .getSemanticsData()
+            .tooltip,
+        'Quitar de favoritos',
+      );
+      expect(find.byType(BackButton), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Nota anterior')).dy,
+        lessThan(tester.getTopLeft(find.text('Pago reciente')).dy),
+      );
+      await _tap(tester, find.text('Tarjetas'));
+      expect(find.text('Favoritos'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Pago reciente')).dy,
+        lessThan(tester.getTopLeft(find.text('Nota anterior')).dy),
+      );
+      await _tap(tester, star('Pago reciente'));
+      await _tap(tester, find.text('Inicio'));
+      expect(find.text('Mis registros'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Pago reciente')).dy,
+        lessThan(tester.getTopLeft(find.text('Nota anterior')).dy),
+      );
+      await _tap(tester, find.text('Pago reciente'));
+      await _tap(tester, find.byTooltip('Quitar de favoritos'));
+      expect(
+        find.widgetWithText(AppBar, 'Otros medios de pago'),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Agregar a favoritos'), findsOneWidget);
+      await _tap(tester, find.byType(BackButton));
+      expect(find.text('Mis registros'), findsOneWidget);
+      expect(find.text('Pago reciente'), findsOneWidget);
+      semantics.dispose();
+    },
+  );
+
+  testWidgets(
+    'Crear una categoría desde un formulario conserva la selección y el texto literal',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 560));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final records = _MemoryAdditionalCards();
+      final organization = _MemoryOrganization(records);
+      addTearDown(organization.dispose);
+      await _pumpApp(tester, additional: records, organization: organization);
+      await _tap(tester, find.text('Crear primer registro'));
+      await _tap(tester, find.text('Texto libre'));
+      const note = '  Horario ficticio\n\n  Lunes a viernes. ☀️  ';
+      await _enter(tester, 'Contenido', note);
+      await _enter(tester, 'Alias o título (opcional)', 'Texto organizado');
+      Future<void> createCategory(String from, String name) async {
+        await _tap(tester, find.text(from));
+        await _tap(tester, find.text('Crear categoría'));
+        await _enter(tester, 'Nombre', name);
+      }
+
+      await createCategory('Sin categoría', '  Trabajo  ');
+      await _tap(tester, find.text('Crear'));
+      expect(find.text('Trabajo'), findsOneWidget);
+      await createCategory('Trabajo', 'Descartada');
+      await _tap(tester, find.text('Cancelar').last);
+      await _tap(tester, find.text('Cancelar'));
+      expect(find.text('Trabajo'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(_field('Contenido')).controller!.text,
+        note,
+      );
+      await _tap(tester, find.text('Guardar texto'));
+      expect(find.text('Trabajo'), findsOneWidget);
+      expect(find.text('Organización'), findsOneWidget);
+      final saved = (await records.cards).single;
+      expect(saved.categoryId, 1);
+      expect(saved.formattedText, note);
+      await _tap(tester, find.byTooltip('Acciones del registro'));
+      await _tap(tester, find.text('Cambiar categoría'));
+      await _tap(tester, find.text('Sin categoría'));
+      expect(find.text('Sin categoría'), findsOneWidget);
+      expect((await records.cards).single.categoryId, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Ajustes permite reintentar, comprobar duplicados, editar y eliminar',
+    (tester) async {
+      final records = _MemoryAdditionalCards();
+      final organization = _MemoryOrganization(records)..failRead = true;
+      addTearDown(organization.dispose);
+      await _pumpApp(tester, additional: records, organization: organization);
+      await _tap(tester, find.text('Ajustes'));
+      await _tap(tester, find.text('Categorías'));
+      expect(
+        find.text('No se cargaron las categorías. Reintentar'),
+        findsOneWidget,
+      );
+      organization.failRead = false;
+      await _tap(
+        tester,
+        find.text('No se cargaron las categorías. Reintentar'),
+      );
+      expect(find.text('Aún no hay categorías'), findsOneWidget);
+      await _tap(tester, find.text('Nueva categoría'));
+      await _tap(tester, find.text('Crear'));
+      expect(find.text('Introduce un nombre.'), findsOneWidget);
+      await _enter(tester, 'Nombre', ' Área ');
+      organization.failWrite = true;
+      await _tap(tester, find.text('Crear'));
+      expect(
+        find.text('No se guardó la categoría. Inténtalo de nuevo.'),
+        findsOneWidget,
+      );
+      organization.failWrite = false;
+      await _tap(tester, find.text('Crear'));
+      await records.save(
+        const TextCard(content: 'Ficticio'),
+        category: (id: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1 registro'), findsOneWidget);
+      await _tap(tester, find.text('Nueva categoría'));
+      await _enter(tester, 'Nombre', 'ÁREA');
+      await _tap(tester, find.text('Crear'));
+      expect(
+        find.text('Ya existe una categoría con ese nombre.'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('Cancelar'));
+      await _tap(tester, find.byTooltip('Editar Área'));
+      await _enter(tester, 'Nombre', 'ÁREA');
+      await _tap(tester, find.text('Guardar'));
+      expect(find.text('ÁREA'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Eliminar ÁREA'));
+      expect(find.textContaining('El registro se conservará'), findsOneWidget);
+      await _tap(tester, find.text('Eliminar'));
+      expect(find.text('Aún no hay categorías'), findsOneWidget);
+      expect((await records.cards).single.categoryId, isNull);
+    },
+  );
+
+  testWidgets(
+    'Los cinco formularios muestran el selector opcional de categoría',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(391, 848));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await _pumpApp(tester);
+      await _tap(tester, find.text('Crear primer registro'));
+      for (final name in [
+        'Datos bancarios',
+        'Dirección',
+        'Datos de facturación',
+        'Texto libre',
+        'Otros medios de pago',
+      ]) {
+        await _tap(tester, find.text(name));
+        expect(find.text('Categoría'), findsOneWidget);
+        expect(find.text('Sin categoría'), findsOneWidget);
+        await _tap(tester, find.byType(BackButton));
+      }
+    },
+  );
+
   testWidgets('Inicio muestra la identidad y los cuatro destinos', (
     tester,
   ) async {
@@ -910,7 +1235,10 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final store = _MemoryAdditionalCards();
-      await _pumpApp(tester, additional: store);
+      final organization = _MemoryOrganization(store);
+      addTearDown(organization.dispose);
+      await _pumpApp(tester, additional: store, organization: organization);
+      final category = await organization.saveCategory('Personal');
       final messenger = tester.binding.defaultBinaryMessenger;
       const channel = MethodChannel('melopego/sharing');
       final calls = <MethodCall>[];
@@ -927,6 +1255,7 @@ void main() {
           binanceUid: '000001',
           email: 'anterior@example.com',
         ),
+        category: (id: category),
       );
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Pagos ficticios'));
@@ -943,6 +1272,7 @@ void main() {
       await _tap(tester, find.text('Cambiar medio'));
       expect(_field('Binance ID (UID)'), findsNothing);
       expect(_field('Enlace PayPal.Me'), findsOneWidget);
+      expect(find.text('Personal'), findsOneWidget);
       expect(
         tester
             .widget<TextField>(_field('Correo electrónico asociado'))
@@ -970,6 +1300,7 @@ void main() {
       expect(card.method, PaymentMethod.paypal);
       expect(card.alias, 'Pagos ficticios');
       expect(card.holder, 'Persona ficticia');
+      expect(card.categoryId, category);
       expect(card.binanceUid, isNull);
       expect(card.email, isNull);
       expect(calls, isEmpty);

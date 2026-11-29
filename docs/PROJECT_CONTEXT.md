@@ -42,8 +42,8 @@ incremental y las decisiones técnicas deben ser comprensibles para el equipo.
   Ejemplo: tipo «Datos bancarios», categoría «Familia», título «Cuenta de mamá».
   Eliminar una categoría no debe eliminar sus tarjetas ni sus comprobantes.
 - Copiar un campo, copiar la tarjeta completa y compartir son acciones
-  distintas. La copia completa es texto formateado; el título interno y la
-  categoría pueden omitirse. El uso del menú nativo permite elegir WhatsApp,
+   distintas. La copia completa es texto formateado; los metadatos de categoría
+   y favorito nunca se incluyen. El uso del menú nativo permite elegir WhatsApp,
   Telegram, correo u otra aplicación compatible. Los comprobantes se comparten
   como imagen. Toda acción de compartir requiere intervención explícita.
 - Los códigos bancarios, teléfonos, identificaciones y números de cuenta son
@@ -118,7 +118,7 @@ sola vez.
 | Opcionales | Nombre del titular, tipo de cuenta (solo con cuenta) y alias. Sin alias, se usa el banco y, si existe, el titular. |
 
 Se puede guardar el Pago Móvil de un tercero sin conocer su número de cuenta.
-Correo electrónico y categorías quedan fuera de esta fase. Véanse el
+El correo electrónico queda fuera de los datos bancarios. Véanse el
 [catálogo y las reglas adoptadas](VENEZUELAN_BANKING_RULES.md).
 
 ### Copiado y uso compartido de datos bancarios
@@ -249,8 +249,11 @@ MeloPego para el lanzador de Android.
 
 La navegación inferior tiene **Inicio**, **Tarjetas**, **Comprobantes** y
 **Ajustes**. Inicio muestra **Mis registros** con las tarjetas ordenadas de la
-más nueva a la más antigua por fecha de creación. Los empates se resuelven por
-tipo y, dentro de cada tipo, por ID descendente. Editar no cambia el orden.
+más nueva a la más antigua por fecha de creación y separa **Favoritos** en
+primer lugar. Cada registro aparece una sola vez; solo se muestran secciones
+con registros. Tarjetas conserva un listado cronológico único. Los empates se
+resuelven por tipo y, dentro de cada tipo, por ID descendente. Editar no cambia
+el orden.
 Cada tarjeta abre su detalle y ofrece acciones rápidas de copia y envío. La
 vista omite documentos, teléfonos y números de cuenta de las tarjetas
 estructuradas; el fragmento de Texto libre proviene del contenido registrado.
@@ -264,8 +267,30 @@ facturación, Texto libre y Comprobante. Las primeras cinco están disponibles.
 Comprobante se muestra como «Próximamente». Inicio y
 Tarjetas combinan los cinco tipos en la misma lista; la identidad incluye el
 tipo y el ID. El listado de tarjetas ofrece
-consulta de detalle, edición y eliminación. Favoritos y búsqueda general
-quedan para una fase posterior.
+consulta de detalle, edición y eliminación. La búsqueda general y los filtros
+quedan fuera de la Fase 09.
+
+### Organización: categorías y favoritos
+
+La **plantilla** determina los campos; la **categoría** agrupa registros de
+cualquier plantilla, y el **favorito** prioriza un registro en Inicio. La
+estrella se puede activar o quitar desde Inicio, Tarjetas y Detalle, sin
+duplicar el registro. Los registros nuevos y migrados empiezan sin favoritos.
+
+En **Ajustes → Categorías** se pueden crear, editar y eliminar categorías
+personalizadas. El nombre es obligatorio y admite hasta 50 caracteres visibles.
+Se quitan los espacios exteriores y se compara sin distinguir mayúsculas de
+minúsculas, incluidos nombres acentuados; se conserva la escritura elegida.
+La lista se ordena por nombre normalizado y muestra el número real de registros
+asociados. No se crean categorías predeterminadas.
+
+Un registro admite una categoría opcional. Se puede seleccionar o crear una
+categoría desde cualquier formulario conservando lo ingresado, o usar
+**Cambiar categoría** en el menú de Detalle. **Sin categoría** quita la
+asociación. Eliminar una categoría requiere confirmación y conserva sus
+registros, sus datos y sus favoritos. Inicio y Tarjetas muestran una etiqueta
+discreta solo cuando hay categoría; Detalle separa la organización de los
+campos compartibles.
 
 | Flujo | Inventario preliminar |
 | --- | --- |
@@ -287,7 +312,7 @@ selectores pueden ser diálogos u hojas inferiores.
 | 1 | Producto | Definir cómo mantener el catálogo local y revisar los resultados reales de compatibilidad bancaria. |
 | 2 | UX/UI | Revisar las acciones individuales de copiar y compartir sobre la tarjeta. |
 | 3 | Arquitectura | Evaluar el almacenamiento privado de imágenes antes de implementar comprobantes. |
-| 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir categorías predefinidas o personalizadas, filtros, ordenamiento y recientes; alcance de comprobantes; identificador y firma de distribución de Android; política de copias automáticas del SO. |
+| 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir filtros, ordenamiento y recientes; alcance de comprobantes; identificador y firma de distribución de Android; política de copias automáticas del SO. |
 
 ## Funcionalidades pendientes de validación técnica
 

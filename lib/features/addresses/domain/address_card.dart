@@ -9,6 +9,8 @@ class AddressCard {
     this.contactPhone,
     this.createdAt,
     this.updatedAt,
+    this.categoryId,
+    this.isFavorite = false,
   });
 
   final int? id;
@@ -20,6 +22,8 @@ class AddressCard {
   final String? contactPhone;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final int? categoryId;
+  final bool isFavorite;
 
   String get title =>
       alias ?? address?.split(RegExp(r'[\r\n]')).first ?? 'Ubicación guardada';

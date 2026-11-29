@@ -9,6 +9,7 @@ import '../features/cards/data/bank_cards_store.dart';
 import '../features/cards/presentation/bank_card_form.dart';
 import '../features/cards/presentation/bank_card_screen.dart';
 import '../features/cards/presentation/cards_screen.dart';
+import '../features/categories/presentation/categories_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/payments/presentation/payment_card_form.dart';
 import '../features/receipts/presentation/receipts_screen.dart';
@@ -246,6 +247,13 @@ GoRouter createRouter(
                   key: state.pageKey,
                   child: const SettingsScreen(),
                 ),
+                routes: [
+                  GoRoute(
+                    path: 'categories',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => const CategoriesScreen(),
+                  ),
+                ],
               ),
             ],
           ),

@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../billing/domain/billing_card.dart';
+import '../../categories/domain/category.dart';
 import '../../payments/domain/payment_card.dart';
 import '../../texts/domain/text_card.dart';
 import '../domain/additional_card.dart';
@@ -30,11 +31,15 @@ class AdditionalCardsStore extends ChangeNotifier {
     ];
   }
 
-  Future<int> save(AdditionalCard card) async {
+  Future<int> save(AdditionalCard card, {CategoryChoice? category}) async {
     final db = await _openDatabase();
     final now = DateTime.now().millisecondsSinceEpoch;
     final table = _table(card.kind);
-    final values = {...cardColumns(card), 'updated_at': now};
+    final values = {
+      ...cardColumns(card),
+      if (category != null) 'category_id': category.id,
+      'updated_at': now,
+    };
     final int id;
     if (card.id case final existingId?) {
       final count = await db.update(
@@ -97,6 +102,8 @@ class AdditionalCardsStore extends ChangeNotifier {
   ) {
     final id = row['id'] as int;
     final alias = row['alias'] as String?;
+    final categoryId = row['category_id'] as int?;
+    final isFavorite = row['is_favorite'] == 1;
     final createdAt = DateTime.fromMillisecondsSinceEpoch(
       row['created_at'] as int,
     );
@@ -106,6 +113,8 @@ class AdditionalCardsStore extends ChangeNotifier {
     return switch (kind) {
       AdditionalCardKind.billing => BillingCard(
         id: id,
+        categoryId: categoryId,
+        isFavorite: isFavorite,
         alias: alias,
         createdAt: createdAt,
         updatedAt: updatedAt,
@@ -120,6 +129,8 @@ class AdditionalCardsStore extends ChangeNotifier {
       ),
       AdditionalCardKind.text => TextCard(
         id: id,
+        categoryId: categoryId,
+        isFavorite: isFavorite,
         alias: alias,
         createdAt: createdAt,
         updatedAt: updatedAt,
@@ -127,6 +138,8 @@ class AdditionalCardsStore extends ChangeNotifier {
       ),
       AdditionalCardKind.payment => PaymentCard(
         id: id,
+        categoryId: categoryId,
+        isFavorite: isFavorite,
         alias: alias,
         createdAt: createdAt,
         updatedAt: updatedAt,

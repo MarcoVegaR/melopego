@@ -17,6 +17,7 @@ lib/
     billing/{domain,presentation}/
     texts/{domain,presentation}/
     payments/{domain,presentation}/
+    categories/{data,domain,presentation}/
     records/{data,domain,presentation}/
     receipts/presentation/
     settings/presentation/
@@ -37,6 +38,10 @@ modelos separados para sus reglas y formatos. `SavedRecordsContent` combina las
 lecturas para Inicio y Tarjetas, distingue fallas de un listado vacío y ofrece
 reintento. `SavedRecord` conserva el tipo y el ID como identidad combinada.
 El formulario mantiene su estado local. La pestaña activa se deriva de la ruta.
+`OrganizationStore` guarda categorías y actualiza metadatos por tipo e ID.
+`OrganizationScope` lo comparte dentro de `MeloPegoApp` y refresca los stores
+de tarjetas afectados. Una consulta agrupada sobre las cinco tablas obtiene
+los conteos; la lectura se reutiliza hasta que cambia una categoría o un registro.
 
 ## Dependencias
 
@@ -72,20 +77,27 @@ descarte si hay cambios sin guardar. Dirección usa `/records/new/address`,
 Las nuevas rutas de creación son `/records/new/billing`, `/records/new/text`
 y `/records/new/payment`; los detalles usan `/billing/:id`, `/texts/:id` y
 `/payments/:id` y sus respectivas rutas hijas `/edit`.
+`/settings/categories` se abre desde **Ajustes** en el navegador raíz. El editor
+de nombre es un diálogo compartido por administración y el selector de los
+formularios y de Detalle.
 
 Inicio y Tarjetas esperan las lecturas antes de indicar que no hay registros.
 Si no hay datos de ninguno de los tipos, Inicio conserva el diseño
-y el botón **Crear primer registro**. Con datos, muestra **Mis registros**
-y el botón flotante **Nuevo registro**. Las tarjetas reutilizan `RecordListTile`
+y el botón **Crear primer registro**. Con datos, muestra **Favoritos** y/o
+**Mis registros** y el botón flotante **Nuevo registro**. Tarjetas conserva un
+único listado. Las tarjetas reutilizan `RecordListTile`
 para acciones rápidas y `RecordFieldTile` para acciones por campo cuando aplica.
 Los formularios nuevos reutilizan el flujo de guardado y descarte; cada plantilla
 controla sus propios campos y validaciones. El listado se ordena
 por fecha de creación descendente, después por tipo y luego por ID descendente.
-Editar conserva la posición.
+Editar conserva la posición. La estrella aparece en el listado y encabezado
+de Detalle. La etiqueta de categoría usa el contenedor Violet y se omite en
+listados sin categoría. Detalle muestra la categoría en **Organización**.
 
 Detalle muestra solo los datos disponibles, con acciones individuales de
 copiar y compartir junto a cada valor, y **Copiar todo** / **Compartir todo**.
-Editar y eliminar están en el menú de la tarjeta. El listado ofrece acciones
+Editar, cambiar categoría y eliminar están en el menú de la tarjeta. Los
+formateadores no reciben cambios por organización. El listado ofrece acciones
 rápidas para copiar o compartir todo. Cada plantilla tiene su propio formateador
 para ambas acciones completas. Comparten el portapapeles de Flutter y
 `ACTION_SEND` por `MethodChannel`. Texto libre usa solo **Copiar** y
@@ -112,13 +124,22 @@ de letra lo requieren. El selector usa filas Material con iconos y estado
 
 `openAppDatabase()` abre `melopego.db` en el directorio privado que resuelve
 `sqflite`. La apertura es diferida: solo se llama cuando una funcionalidad
-requiere datos. El esquema está en versión **4**: la instalación nueva aplica
+requiere datos. El esquema está en versión **5**: la instalación nueva aplica
 las migraciones acumulativas; v3 añadió `address_cards` y v4 añade
 `billing_cards`, `text_cards` y `payment_cards` en una sola actualización
 transaccional, sin borrar ni reescribir `bank_cards` ni `address_cards`.
 Las tablas separadas mantienen las restricciones y campos de cada plantilla.
 `sqflite` conserva una única conexión por ruta mientras está abierta (su
 comportamiento por defecto); no se añade un gestor de conexiones.
+
+La migración v4 → v5 crea `categories` con ID, nombre, nombre normalizado
+único y fechas. Añade a cada tabla existente `category_id` nullable y
+`is_favorite` (`0` por defecto, restricción `0` o `1`). `onConfigure` activa
+claves foráneas y `ON DELETE SET NULL` desasocia atómicamente los registros al
+eliminar una categoría. La migración no reescribe los campos ni fechas que ya
+existían. Cambiar favorito o categoría desde Detalle actualiza únicamente esa
+columna; guardar desde un formulario incluye `category_id` solo si cambió
+explícitamente la selección y nunca sobrescribe `is_favorite`.
 
 La tabla incluye un ID entero, código bancario, tipo y número de documento,
 teléfono, número y tipo de cuenta, titular, alias y fechas de creación y
@@ -184,6 +205,9 @@ facturación, texto y pagos; de cuatro formularios dinámicos, cambio de medio,
 acciones y cinco tipos; y de migración v3 → v4 comparando las filas de ambos
 tipos existentes, CRUD, copia real y reapertura SQLite. La revisión visual usa
 391 × 848 dp como referencia y prueba también 320 × 560 dp con texto al 150 %.
+La Fase 09 comprueba la migración desde v4 en las cinco tablas, la integridad
+referencial y el borrado sin pérdida de registros. También cubre selección,
+persistencia, conteos, favoritos y el portapapeles sin metadatos.
 Los comandos están
 en el [README](../README.md).
 
@@ -203,5 +227,8 @@ otra vez en cada push a `main`; el APK debug se guarda como artefacto.
   completa enviados desde el flujo actual de MeloPego, con datos ficticios.
 - Revisar el splash en un arranque en frío en Android anterior a 12
   (API 24–30).
+- Verificar la apertura efectiva de PayPal.Me más allá de la entrega del
+  enlace al navegador.
+- Revisar legibilidad de títulos y etiquetas largas en pantallas pequeñas.
 - Aprobar el ID Android y la firma antes de distribuir. Evaluar la política de
   respaldos del sistema antes de guardar información personal.

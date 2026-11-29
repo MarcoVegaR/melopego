@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../categories/domain/category.dart';
+import '../../categories/presentation/category_picker.dart';
 import '../data/additional_cards_store.dart';
 import '../domain/additional_card.dart';
 
@@ -82,6 +84,7 @@ class AdditionalCardForm extends StatefulWidget {
     required this.isDirty,
     required this.children,
     required this.returnToSelector,
+    this.categoryId,
   });
 
   final AdditionalCardsStore store;
@@ -91,6 +94,7 @@ class AdditionalCardForm extends StatefulWidget {
   final bool Function() isDirty;
   final List<Widget> children;
   final bool returnToSelector;
+  final int? categoryId;
 
   @override
   State<AdditionalCardForm> createState() => _AdditionalCardFormState();
@@ -101,10 +105,13 @@ class _AdditionalCardFormState extends State<AdditionalCardForm> {
   bool _saving = false;
   bool _confirming = false;
   bool _submitted = false;
+  CategoryChoice? _category;
+
+  bool get _dirty => _category != null || widget.isDirty();
 
   Future<void> _leave() async {
     if (_saving || _confirming) return;
-    if (widget.isDirty()) {
+    if (_dirty) {
       _confirming = true;
       final discard = await confirmRecordAction(
         context,
@@ -136,7 +143,7 @@ class _AdditionalCardFormState extends State<AdditionalCardForm> {
     setState(() => _saving = true);
     try {
       final card = widget.buildCard();
-      final id = await widget.store.save(card);
+      final id = await widget.store.save(card, category: _category);
       if (!mounted) return;
       final path = card.kind.detailPath(id);
       if (card.id != null) {
@@ -159,7 +166,7 @@ class _AdditionalCardFormState extends State<AdditionalCardForm> {
 
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: !_saving && !widget.isDirty(),
+    canPop: !_saving && !_dirty,
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _leave();
     },
@@ -186,6 +193,15 @@ class _AdditionalCardFormState extends State<AdditionalCardForm> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: widget.children,
                   ),
+                ),
+                CategoryField(
+                  categoryId: _category == null
+                      ? widget.categoryId
+                      : _category!.id,
+                  enabled: !_saving,
+                  onChanged: (choice) => setState(() {
+                    _category = choice.id == widget.categoryId ? null : choice;
+                  }),
                 ),
                 FilledButton(
                   onPressed: _saving ? null : _save,

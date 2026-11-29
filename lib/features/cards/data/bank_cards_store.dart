@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../categories/domain/category.dart';
 import '../domain/bank_card.dart';
 
 class BankCardsStore extends ChangeNotifier {
@@ -20,7 +21,7 @@ class BankCardsStore extends ChangeNotifier {
     return rows.map(_fromRow).toList(growable: false);
   }
 
-  Future<int> save(BankCard card) async {
+  Future<int> save(BankCard card, {CategoryChoice? category}) async {
     final db = await _openDatabase();
     final now = DateTime.now().millisecondsSinceEpoch;
     final values = <String, Object?>{
@@ -32,6 +33,7 @@ class BankCardsStore extends ChangeNotifier {
       'account_type': card.accountType?.code,
       'holder': card.holder,
       'alias': card.alias,
+      if (category != null) 'category_id': category.id,
       'updated_at': now,
     };
     final int id;
@@ -78,5 +80,7 @@ class BankCardsStore extends ChangeNotifier {
     alias: row['alias'] as String?,
     createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
     updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at'] as int),
+    categoryId: row['category_id'] as int?,
+    isFavorite: row['is_favorite'] == 1,
   );
 }

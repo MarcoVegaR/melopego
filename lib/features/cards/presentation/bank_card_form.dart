@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../categories/domain/category.dart';
+import '../../categories/presentation/category_picker.dart';
 import '../data/bank_cards_store.dart';
 import '../domain/bank_card.dart';
 import '../domain/bank_validation.dart';
@@ -40,8 +42,10 @@ class _BankCardFormState extends State<BankCardForm> {
   bool _saving = false;
   bool _confirming = false;
   bool _submitted = false;
+  CategoryChoice? _category;
 
   bool get _dirty =>
+      _category != null ||
       _bankCode != widget.card?.bankCode ||
       _documentType != widget.card?.documentType ||
       _document.text != (widget.card?.documentNumber ?? '') ||
@@ -118,6 +122,7 @@ class _BankCardFormState extends State<BankCardForm> {
           accountType: account == null ? null : _accountType,
           alias: optionalBankText(_alias.text),
         ),
+        category: _category,
       );
       if (!mounted) return;
       if (widget.card != null) {
@@ -172,6 +177,17 @@ class _BankCardFormState extends State<BankCardForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  CategoryField(
+                    categoryId: _category == null
+                        ? widget.card?.categoryId
+                        : _category!.id,
+                    enabled: !_saving,
+                    onChanged: (choice) => setState(() {
+                      _category = choice.id == widget.card?.categoryId
+                          ? null
+                          : choice;
+                    }),
+                  ),
                   Text('Datos generales', style: sectionStyle),
                   const SizedBox(height: 12),
                   FormField<String>(

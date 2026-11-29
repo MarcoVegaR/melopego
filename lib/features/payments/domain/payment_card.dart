@@ -61,6 +61,8 @@ class PaymentCard extends AdditionalCard {
     super.alias,
     super.createdAt,
     super.updatedAt,
+    super.categoryId,
+    super.isFavorite,
     required this.method,
     this.holder,
     String? email,

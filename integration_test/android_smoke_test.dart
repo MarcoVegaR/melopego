@@ -6,8 +6,13 @@ import 'package:melopego/app/app.dart';
 import 'package:melopego/core/database/app_database.dart';
 import 'package:melopego/features/addresses/data/address_cards_store.dart';
 import 'package:melopego/features/cards/data/bank_cards_store.dart';
+import 'package:melopego/features/cards/domain/bank_card_text.dart';
+import 'package:melopego/features/categories/data/organization_store.dart';
 import 'package:melopego/features/records/data/additional_cards_store.dart';
+import 'package:melopego/features/records/presentation/saved_records_content.dart';
 import 'package:sqflite/sqflite.dart';
+
+import 'support/v4_database.dart';
 
 Future<void> _pumpApp(
   WidgetTester tester,
@@ -22,14 +27,25 @@ Future<void> _pumpApp(
     openDatabase: () => openAppDatabase(path: path),
   );
   addTearDown(additional.dispose);
+  final organization = OrganizationStore(
+    openDatabase: () => openAppDatabase(path: path),
+  );
+  addTearDown(organization.dispose);
   await tester.pumpWidget(
     MeloPegoApp(
       bankCards: banks,
       addressCards: addresses,
       additionalCards: additional,
+      organization: organization,
     ),
   );
 }
+
+Map<String, Object?> _unorganized(Map<String, Object?> row) => {
+  ...row,
+  'category_id': null,
+  'is_favorite': 0,
+};
 
 String _testDatabase() {
   final path = 'smoke_${DateTime.now().microsecondsSinceEpoch}.db';
@@ -52,6 +68,11 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 Future<void> _openVisible(WidgetTester tester, String title) async {
+  await _showVisible(tester, title);
+  await _tap(tester, find.text(title));
+}
+
+Future<void> _showVisible(WidgetTester tester, String title) async {
   final item = find.text(title);
   if (item.evaluate().isEmpty) {
     final scrollable = find.byType(Scrollable).first;
@@ -60,17 +81,26 @@ Future<void> _openVisible(WidgetTester tester, String title) async {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(item, 250, scrollable: scrollable);
   }
-  await _tap(tester, item);
+  await tester.ensureVisible(item);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _waitForText(WidgetTester tester, String text) async {
-  final finder = find.text(text);
+  await _waitFor(tester, find.text(text));
+}
+
+Future<void> _waitFor(
+  WidgetTester tester,
+  Finder finder, {
+  bool present = true,
+}) async {
   final clock = tester.binding.clock;
   final deadline = clock.fromNowBy(const Duration(seconds: 10));
-  while (finder.evaluate().isEmpty && clock.now().isBefore(deadline)) {
+  while (finder.evaluate().isNotEmpty != present &&
+      clock.now().isBefore(deadline)) {
     await tester.pump(const Duration(milliseconds: 100));
   }
-  expect(finder, findsOneWidget);
+  expect(finder, present ? findsOneWidget : findsNothing);
   await tester.pumpAndSettle();
 }
 
@@ -105,6 +135,270 @@ Future<void> _createCard(
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'SQLite v5 migra las cinco tablas y conserva la organización al reabrir',
+    (tester) async {
+      final path = _testDatabase();
+      Future<Database> open() => openAppDatabase(path: path);
+      final legacy = await openV4Fixture(path);
+      const note = '  Texto ficticio\n\n  ¡Hola! 🌿  ';
+      const fixtures = [
+        (
+          'bank_cards',
+          'Banco de prueba',
+          {
+            'bank_code': '0134',
+            'document_type': 'V',
+            'document_number': '00123456',
+            'phone': '04120000000',
+            'holder': 'Persona ficticia',
+          },
+        ),
+        (
+          'address_cards',
+          'Dirección de prueba',
+          {
+            'address': 'Calle ficticia\nPiso 2',
+            'reference': 'Junto al parque',
+            'location_url': 'https://example.test/?q=demo',
+            'contact_name': 'Persona ficticia',
+            'contact_phone': '02120000000',
+          },
+        ),
+        (
+          'billing_cards',
+          'Facturación de prueba',
+          {
+            'name': 'Empresa ficticia, C.A.',
+            'document_kind': 'rif',
+            'document_number': 'J-000000001',
+            'fiscal_address': 'Calle ficticia',
+            'phone': '02120000000',
+            'email': 'qa@example.com',
+          },
+        ),
+        ('text_cards', 'Texto de prueba', {'content': note}),
+        (
+          'payment_cards',
+          'Pago de prueba',
+          {
+            'payment_method': 'binance',
+            'holder': 'Persona ficticia',
+            'email': 'qa@example.com',
+            'binance_uid': '00012345',
+          },
+        ),
+      ];
+      final originals = <String, Map<String, Object?>>{};
+      for (final (index, (table, alias, values)) in fixtures.indexed) {
+        await legacy.insert(table, {
+          ...values,
+          'alias': alias,
+          'created_at': 1600000000000 - index,
+          'updated_at': 1600000000010 - index,
+        });
+        originals[table] = (await legacy.query(table)).single;
+      }
+      await legacy.close();
+      final db = await open();
+      expect(await db.getVersion(), 5);
+      expect(
+        (await db.rawQuery('PRAGMA foreign_keys')).single.values.single,
+        1,
+      );
+      expect(await db.query('categories'), isEmpty);
+      Future<Map<String, Object?>> row(String table) async =>
+          (await (await open()).query(table)).single;
+      for (final (table, _, _) in fixtures) {
+        expect(await row(table), _unorganized(originals[table]!));
+      }
+      await expectLater(
+        db.update('bank_cards', {'category_id': 999}),
+        throwsA(isA<DatabaseException>()),
+      );
+      await expectLater(
+        db.update('bank_cards', {'is_favorite': 2}),
+        throwsA(isA<DatabaseException>()),
+      );
+      final organization = OrganizationStore(openDatabase: open);
+      addTearDown(organization.dispose);
+      final area = await organization.saveCategory('  Área  ');
+      await expectLater(
+        organization.saveCategory('ÁREA'),
+        throwsA(isA<DuplicateCategoryName>()),
+      );
+      expect(await organization.saveCategory('ÁREA', id: area), area);
+      await organization.deleteCategory(area);
+
+      final banks = BankCardsStore(openDatabase: open);
+      addTearDown(banks.dispose);
+      await _pumpApp(tester, path, banks);
+      await _waitForText(tester, 'Banco de prueba');
+      expect(find.text('Favoritos'), findsNothing);
+      final oldShare = formatBankCardText((await banks.cards).single);
+      Future<void> categories() async {
+        await _tap(tester, find.text('Ajustes'));
+        await _tap(tester, find.text('Categorías'));
+      }
+
+      await categories();
+      for (final name in ['Personal', 'Trabajo', 'Familia']) {
+        await _tap(
+          tester,
+          find.widgetWithText(FilledButton, 'Nueva categoría'),
+        );
+        await _enter(tester, 'Nombre', name);
+        await _tap(tester, find.text('Crear'));
+        await _waitForText(tester, name);
+      }
+      final ids = {
+        for (final r in await db.query('categories')) r['name']: r['id'],
+      };
+      await _tap(tester, find.byType(BackButton));
+      await _tap(tester, find.text('Inicio'));
+      Future<void> favoriteOnList(String title, String table) async {
+        await _showVisible(tester, title);
+        final tile = find.ancestor(
+          of: find.text(title),
+          matching: find.byType(SavedRecordTile),
+        );
+        final button = find.descendant(
+          of: tile,
+          matching: find.byTooltip('Agregar a favoritos'),
+        );
+        await Scrollable.ensureVisible(tester.element(button), alignment: .25);
+        await tester.pumpAndSettle();
+        expect(button.hitTestable(), findsOneWidget);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect((await row(table))['is_favorite'], 1);
+        final scrollable = find.byType(Scrollable).first;
+        final position = tester.state<ScrollableState>(scrollable).position;
+        position.jumpTo(position.minScrollExtent);
+        await tester.pumpAndSettle();
+        await _waitFor(
+          tester,
+          find.descendant(
+            of: tile,
+            matching: find.byTooltip('Quitar de favoritos'),
+          ),
+        );
+      }
+
+      await favoriteOnList('Dirección de prueba', 'address_cards');
+      expect(find.text('Favoritos'), findsOneWidget);
+      expect(find.text('Dirección de prueba'), findsOneWidget);
+      expect((await row('address_cards'))['is_favorite'], 1);
+      expect((await row('bank_cards'))['is_favorite'], 0);
+
+      await _tap(tester, find.text('Tarjetas'));
+      await favoriteOnList('Banco de prueba', 'bank_cards');
+      expect(find.text('Favoritos'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Banco de prueba')).dy,
+        lessThan(tester.getTopLeft(find.text('Dirección de prueba')).dy),
+      );
+      await _openVisible(tester, 'Facturación de prueba');
+      await _tap(tester, find.byTooltip('Agregar a favoritos'));
+      await _waitFor(tester, find.byTooltip('Quitar de favoritos'));
+
+      Future<void> assign(String menu, String name) async {
+        await _tap(tester, find.byTooltip(menu));
+        await _tap(tester, find.text('Cambiar categoría'));
+        await _tap(tester, find.text(name).last);
+      }
+
+      await assign('Acciones del registro', 'Trabajo');
+      await _waitForText(tester, 'Trabajo');
+      await _tap(tester, find.byType(BackButton));
+      await _openVisible(tester, 'Dirección de prueba');
+      await assign('Acciones de dirección', 'Familia');
+      await _tap(tester, find.byType(BackButton));
+      await _openVisible(tester, 'Pago de prueba');
+      await assign('Acciones del registro', 'Trabajo');
+      await _tap(tester, find.byType(BackButton));
+      await _openVisible(tester, 'Banco de prueba');
+      await assign('Acciones de tarjeta', 'Personal');
+      await _tap(tester, find.text('Copiar todo'));
+      expect((await Clipboard.getData(Clipboard.kTextPlain))?.text, oldShare);
+      await _tap(tester, find.byType(BackButton));
+
+      expect((await row('bank_cards'))['category_id'], ids['Personal']);
+      expect((await row('address_cards'))['category_id'], ids['Familia']);
+      expect((await row('billing_cards'))['category_id'], ids['Trabajo']);
+      expect((await row('text_cards'))['category_id'], isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await db.close();
+      final reopenedBanks = BankCardsStore(openDatabase: open);
+      addTearDown(reopenedBanks.dispose);
+      await _pumpApp(tester, path, reopenedBanks);
+      await _waitForText(tester, 'Favoritos');
+      await _showVisible(tester, 'Mis registros');
+      expect((await row('payment_cards'))['category_id'], ids['Trabajo']);
+      expect((await row('billing_cards'))['is_favorite'], 1);
+
+      await _openVisible(tester, 'Facturación de prueba');
+      await _tap(tester, find.byTooltip('Acciones del registro'));
+      await _tap(tester, find.text('Editar'));
+      await _enter(tester, 'Alias (opcional)', 'Facturación editada');
+      await _tap(tester, find.text('Guardar datos de facturación'));
+      await _waitForText(tester, 'Facturación editada');
+      expect((await row('billing_cards'))['category_id'], ids['Trabajo']);
+      expect((await row('billing_cards'))['is_favorite'], 1);
+      await _tap(tester, find.byType(BackButton));
+
+      await categories();
+      await _waitForText(tester, '2 registros');
+      await _tap(tester, find.byTooltip('Editar Trabajo'));
+      await _enter(tester, 'Nombre', 'Negocio');
+      await _tap(tester, find.text('Guardar'));
+      await _waitForText(tester, 'Negocio');
+      await _tap(tester, find.byType(BackButton));
+      await _tap(tester, find.text('Inicio'));
+      await _openVisible(tester, 'Facturación editada');
+      await _waitForText(tester, 'Negocio');
+      await assign('Acciones del registro', 'Personal');
+      await _waitForText(tester, 'Personal');
+      await _tap(tester, find.byType(BackButton));
+      await categories();
+      await _waitForText(tester, '2 registros');
+      await _tap(tester, find.byTooltip('Eliminar Personal'));
+      expect(
+        find.textContaining('Los registros se conservarán'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('Eliminar'));
+      await _waitFor(tester, find.text('Personal'), present: false);
+      expect((await row('bank_cards')), {
+        ..._unorganized(originals['bank_cards']!),
+        'is_favorite': 1,
+      });
+      expect((await row('billing_cards'))['category_id'], isNull);
+      expect((await row('billing_cards'))['is_favorite'], 1);
+      expect((await row('text_cards'))['content'], note);
+      await _tap(tester, find.byType(BackButton));
+      await _tap(tester, find.text('Inicio'));
+      await _openVisible(tester, 'Dirección de prueba');
+      await _tap(tester, find.byTooltip('Quitar de favoritos'));
+      await _waitFor(tester, find.byTooltip('Agregar a favoritos'));
+      expect((await row('address_cards'))['is_favorite'], 0);
+      await _tap(tester, find.byTooltip('Acciones de dirección'));
+      await _tap(tester, find.text('Eliminar dirección'));
+      await _tap(tester, find.text('Eliminar'));
+      await categories();
+      await _waitForText(tester, '0 registros');
+      expect((await organization.categories).map((c) => c.name), [
+        'Familia',
+        'Negocio',
+      ]);
+      expect(
+        (await (await open()).rawQuery('PRAGMA foreign_key_check')),
+        isEmpty,
+      );
+    },
+  );
 
   testWidgets('MeloPego inicia y navega en Android', (tester) async {
     final path = _testDatabase();
@@ -165,7 +459,7 @@ void main() {
 
     final reopened = await openAppDatabase(path: path);
     try {
-      expect(await reopened.getVersion(), 4);
+      expect(await reopened.getVersion(), 5);
       expect(await reopened.query('bank_cards'), isEmpty);
       expect(await reopened.query('address_cards'), isEmpty);
       expect(await reopened.query('probe'), [
@@ -367,26 +661,12 @@ void main() {
       final banks = BankCardsStore(
         openDatabase: () => openAppDatabase(path: path),
       );
-      final addresses = AddressCardsStore(
-        openDatabase: () => openAppDatabase(path: path),
-      );
       addTearDown(banks.dispose);
-      addTearDown(addresses.dispose);
-      final additional = AdditionalCardsStore(
-        openDatabase: () => openAppDatabase(path: path),
-      );
-      addTearDown(additional.dispose);
-      await tester.pumpWidget(
-        MeloPegoApp(
-          bankCards: banks,
-          addressCards: addresses,
-          additionalCards: additional,
-        ),
-      );
+      await _pumpApp(tester, path, banks);
       await _waitForText(tester, 'Banco legado ficticio');
       final db = await openAppDatabase(path: path);
-      expect(await db.getVersion(), 4);
-      expect((await db.query('bank_cards')).single, original);
+      expect(await db.getVersion(), 5);
+      expect((await db.query('bank_cards')).single, _unorganized(original));
 
       await _tap(tester, find.text('Nuevo registro'));
       await _tap(tester, find.text('Dirección'));
@@ -409,8 +689,8 @@ void main() {
       expect(find.text('Banco legado ficticio'), findsOneWidget);
       await _tap(tester, find.text('Dirección ficticia'));
       await _waitForText(tester, 'Dirección ficticia');
-      final saved = (await addresses.cards).single;
-      expect(saved.id, legacyId);
+      final saved = (await db.query('address_cards')).single;
+      expect(saved['id'], legacyId);
       await _tap(tester, find.byTooltip('Copiar teléfono'));
       expect(
         (await Clipboard.getData(Clipboard.kTextPlain))?.text,
@@ -439,11 +719,11 @@ void main() {
       await _waitForText(tester, 'Dirección editada');
       final reopenedDb = await openAppDatabase(path: path);
       final edited = (await reopenedDb.query('address_cards')).single;
-      expect(edited['id'], saved.id);
-      expect(edited['created_at'], saved.createdAt!.millisecondsSinceEpoch);
+      expect(edited['id'], saved['id']);
+      expect(edited['created_at'], saved['created_at']);
       expect(
         edited['updated_at'] as int,
-        greaterThan(saved.updatedAt!.millisecondsSinceEpoch),
+        greaterThan(saved['updated_at'] as int),
       );
       expect(edited['contact_phone'], '02120000000');
       await _tap(tester, find.text('Dirección editada'));
@@ -452,7 +732,10 @@ void main() {
       await _tap(tester, find.text('Eliminar'));
       await _waitForText(tester, 'Banco legado ficticio');
       expect(await reopenedDb.query('address_cards'), isEmpty);
-      expect((await reopenedDb.query('bank_cards')).single, original);
+      expect(
+        (await reopenedDb.query('bank_cards')).single,
+        _unorganized(original),
+      );
       await reopened.delete(legacyId);
       await _waitForText(tester, 'Crear primer registro');
     },
@@ -516,9 +799,12 @@ void main() {
       await _pumpApp(tester, path, banks);
       await _waitForText(tester, 'Dirección v3 ficticia');
       final db = await open();
-      expect(await db.getVersion(), 4);
-      expect(await db.query('bank_cards'), oldBanks);
-      expect(await db.query('address_cards'), oldAddresses);
+      expect(await db.getVersion(), 5);
+      expect(await db.query('bank_cards'), oldBanks.map(_unorganized).toList());
+      expect(
+        await db.query('address_cards'),
+        oldAddresses.map(_unorganized).toList(),
+      );
       const addedTables = ['billing_cards', 'text_cards', 'payment_cards'];
       for (final table in addedTables) {
         expect(await db.query(table), isEmpty);
@@ -676,8 +962,14 @@ void main() {
       for (final table in addedTables) {
         expect(await reopened.query(table), isEmpty);
       }
-      expect(await reopened.query('bank_cards'), oldBanks);
-      expect(await reopened.query('address_cards'), oldAddresses);
+      expect(
+        await reopened.query('bank_cards'),
+        oldBanks.map(_unorganized).toList(),
+      );
+      expect(
+        await reopened.query('address_cards'),
+        oldAddresses.map(_unorganized).toList(),
+      );
       await _openVisible(tester, 'Dirección v3 ficticia');
       await _tap(tester, find.byTooltip('Acciones de dirección'));
       await _tap(tester, find.text('Eliminar dirección'));

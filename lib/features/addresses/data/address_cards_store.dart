@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../categories/domain/category.dart';
 import '../domain/address_card.dart';
 
 class AddressCardsStore extends ChangeNotifier {
@@ -20,11 +21,12 @@ class AddressCardsStore extends ChangeNotifier {
     return rows.map(_fromRow).toList(growable: false);
   }
 
-  Future<int> save(AddressCard card) async {
+  Future<int> save(AddressCard card, {CategoryChoice? category}) async {
     final db = await _openDatabase();
     final now = DateTime.now().millisecondsSinceEpoch;
     final values = <String, Object?>{
       'alias': card.alias,
+      if (category != null) 'category_id': category.id,
       'address': card.address,
       'reference': card.reference,
       'location_url': card.locationUrl,
@@ -70,5 +72,7 @@ class AddressCardsStore extends ChangeNotifier {
     contactPhone: row['contact_phone'] as String?,
     createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
     updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at'] as int),
+    categoryId: row['category_id'] as int?,
+    isFavorite: row['is_favorite'] == 1,
   );
 }

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/text_actions.dart';
+import '../../categories/presentation/category_picker.dart';
+import '../domain/saved_record.dart';
+import 'record_organization.dart';
 
 class RecordListTile extends StatelessWidget {
   const RecordListTile({
@@ -11,6 +14,7 @@ class RecordListTile extends StatelessWidget {
     required this.fullText,
     required this.onTap,
     this.isFreeText = false,
+    this.record,
   });
 
   final IconData icon;
@@ -19,6 +23,7 @@ class RecordListTile extends StatelessWidget {
   final String Function() fullText;
   final VoidCallback onTap;
   final bool isFreeText;
+  final SavedRecord? record;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +33,22 @@ class RecordListTile extends StatelessWidget {
           ListTile(
             leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
             title: Text(title, maxLines: 3, overflow: TextOverflow.ellipsis),
-            subtitle: subtitle,
+            subtitle: record?.categoryId == null
+                ? subtitle
+                : CategoryName(
+                    id: record!.categoryId,
+                    builder: (name) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        subtitle,
+                        if (name != null) ...[
+                          const SizedBox(height: 4),
+                          CategoryTag(name: name),
+                        ],
+                      ],
+                    ),
+                  ),
+            trailing: record == null ? null : FavoriteButton(record: record!),
             onTap: onTap,
           ),
           Padding(

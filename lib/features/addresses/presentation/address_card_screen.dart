@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/record_field_tile.dart';
 import '../../../core/widgets/records_read.dart';
 import '../../../core/widgets/text_actions.dart';
+import '../../records/domain/saved_record.dart';
+import '../../records/presentation/record_organization.dart';
 import '../data/address_cards_store.dart';
 import '../domain/address_card.dart';
 import '../domain/address_validation.dart';
@@ -109,24 +111,20 @@ class _AddressDetailState extends State<_AddressDetail> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final url = card.locationUrl;
+    final record = SavedAddress(card);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dirección'),
         actions: [
-          PopupMenuButton<bool>(
+          FavoriteButton(record: record),
+          RecordDetailMenu(
+            record: record,
             tooltip: 'Acciones de dirección',
             enabled: !_deleting,
-            onSelected: (delete) {
-              if (delete) {
-                _delete();
-              } else {
-                context.push('/addresses/${card.id}/edit');
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: false, child: Text('Editar dirección')),
-              PopupMenuItem(value: true, child: Text('Eliminar dirección')),
-            ],
+            onEdit: () => context.push('${record.path}/edit'),
+            onDelete: _delete,
+            editLabel: 'Editar dirección',
+            deleteLabel: 'Eliminar dirección',
           ),
         ],
       ),
@@ -143,7 +141,7 @@ class _AddressDetailState extends State<_AddressDetail> {
               ),
               title: Text(card.title, style: theme.textTheme.headlineSmall),
             ),
-            const SizedBox(height: 12),
+            RecordOrganizationSection(categoryId: record.categoryId),
             Card(
               child: Column(
                 children: [

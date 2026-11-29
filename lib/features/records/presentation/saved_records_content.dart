@@ -86,6 +86,7 @@ class SavedRecordTile extends StatelessWidget {
   Widget build(BuildContext context) => switch (record) {
     SavedBank(:final card) => BankCardListItem(card: card, onTap: onTap),
     SavedAddress(:final card) => RecordListTile(
+      record: record,
       icon: Icons.place_outlined,
       title: card.title,
       subtitle: Column(
@@ -102,6 +103,7 @@ class SavedRecordTile extends StatelessWidget {
       onTap: onTap,
     ),
     SavedAdditional(:final card) => RecordListTile(
+      record: record,
       icon: additionalCardIcon(card),
       title: card.title,
       subtitle: Text(

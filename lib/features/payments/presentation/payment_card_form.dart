@@ -130,6 +130,7 @@ class _PaymentCardFormState extends State<PaymentCardForm> {
   @override
   Widget build(BuildContext context) => AdditionalCardForm(
     store: widget.store,
+    categoryId: widget.card?.categoryId,
     title: widget.card == null ? 'Nuevo medio de pago' : 'Editar medio de pago',
     saveLabel: 'Guardar medio de pago',
     returnToSelector: widget.returnToSelector,

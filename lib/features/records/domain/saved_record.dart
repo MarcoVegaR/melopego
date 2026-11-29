@@ -11,6 +11,18 @@ sealed class SavedRecord {
   final int id;
   final DateTime? createdAt;
 
+  int? get categoryId => switch (this) {
+    SavedBank(:final card) => card.categoryId,
+    SavedAddress(:final card) => card.categoryId,
+    SavedAdditional(:final card) => card.categoryId,
+  };
+
+  bool get isFavorite => switch (this) {
+    SavedBank(:final card) => card.isFavorite,
+    SavedAddress(:final card) => card.isFavorite,
+    SavedAdditional(:final card) => card.isFavorite,
+  };
+
   (RecordKind, int) get identity => (kind, id);
   String get path => switch (kind) {
     RecordKind.bank => '/cards/$id',

@@ -35,6 +35,7 @@ class _TextCardFormState extends State<TextCardForm> {
   @override
   Widget build(BuildContext context) => AdditionalCardForm(
     store: widget.store,
+    categoryId: widget.card?.categoryId,
     title: widget.card == null ? 'Nuevo texto' : 'Editar texto',
     saveLabel: 'Guardar texto',
     returnToSelector: widget.returnToSelector,

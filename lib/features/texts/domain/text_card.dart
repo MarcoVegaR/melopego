@@ -11,6 +11,8 @@ class TextCard extends AdditionalCard {
     super.alias,
     super.createdAt,
     super.updatedAt,
+    super.categoryId,
+    super.isFavorite,
     required this.content,
   }) : super(kind: AdditionalCardKind.text);
 
