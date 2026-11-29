@@ -5,6 +5,7 @@ import '../features/addresses/data/address_cards_store.dart';
 import '../features/cards/data/bank_cards_store.dart';
 import '../features/categories/data/organization_store.dart';
 import '../features/categories/presentation/organization_scope.dart';
+import '../features/documents/data/documents_store.dart';
 import '../features/records/data/additional_cards_store.dart';
 import '../features/records/domain/saved_record.dart';
 import '../features/records/presentation/searchable_records.dart';
@@ -18,12 +19,14 @@ class MeloPegoApp extends StatefulWidget {
     this.addressCards,
     this.additionalCards,
     this.organization,
+    this.documents,
   });
 
   final BankCardsStore? bankCards;
   final AddressCardsStore? addressCards;
   final AdditionalCardsStore? additionalCards;
   final OrganizationStore? organization;
+  final DocumentsStore? documents;
 
   @override
   State<MeloPegoApp> createState() => _MeloPegoAppState();
@@ -35,12 +38,14 @@ class _MeloPegoAppState extends State<MeloPegoApp> {
   late final _additionalCards =
       widget.additionalCards ?? AdditionalCardsStore();
   late final _organization = widget.organization ?? OrganizationStore();
+  late final _documents = widget.documents ?? DocumentsStore();
   final _homeSearch = RecordSearchState();
   final _cardsSearch = RecordSearchState();
   late final _recordStores = Listenable.merge([
     _bankCards,
     _addressCards,
     _additionalCards,
+    _documents,
   ]);
   late final GoRouter _router = createRouter(
     _bankCards,
@@ -48,6 +53,7 @@ class _MeloPegoAppState extends State<MeloPegoApp> {
     _additionalCards,
     homeSearch: _homeSearch,
     cardsSearch: _cardsSearch,
+    documents: _documents,
   );
 
   @override
@@ -64,10 +70,13 @@ class _MeloPegoAppState extends State<MeloPegoApp> {
         _addressCards.refresh();
       case RecordKind.billing || RecordKind.text || RecordKind.payment:
         _additionalCards.refresh();
+      case RecordKind.document:
+        _documents.refresh();
       case null:
         _bankCards.refresh();
         _addressCards.refresh();
         _additionalCards.refresh();
+        _documents.refresh();
     }
   }
 
@@ -76,6 +85,7 @@ class _MeloPegoAppState extends State<MeloPegoApp> {
     _router.dispose();
     _homeSearch.dispose();
     _cardsSearch.dispose();
+    if (widget.documents == null) _documents.dispose();
     _recordStores.removeListener(_organization.refresh);
     if (widget.organization == null) _organization.dispose();
     if (widget.bankCards == null) _bankCards.dispose();

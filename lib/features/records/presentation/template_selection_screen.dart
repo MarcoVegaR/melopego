@@ -32,11 +32,11 @@ enum _RecordTemplate {
     Icons.notes_outlined,
     route: '/records/new/text',
   ),
-  receipt(
-    'Comprobante',
-    'Imágenes de tus pagos.',
-    Icons.receipt_long_outlined,
-    route: null,
+  documents(
+    'Documentos',
+    'Comprobantes de pago e identificaciones.',
+    Icons.description_outlined,
+    route: '/documents/new',
   );
 
   const _RecordTemplate(

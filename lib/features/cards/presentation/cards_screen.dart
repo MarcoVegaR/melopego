@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/empty_state.dart';
 import '../../addresses/data/address_cards_store.dart';
+import '../../documents/data/documents_store.dart';
 import '../../records/data/additional_cards_store.dart';
 import '../../records/presentation/saved_records_content.dart';
 import '../../records/presentation/searchable_records.dart';
@@ -15,12 +16,14 @@ class CardsScreen extends StatelessWidget {
     required this.addressCards,
     required this.additionalCards,
     required this.search,
+    required this.documents,
   });
 
   final BankCardsStore bankCards;
   final AddressCardsStore addressCards;
   final AdditionalCardsStore additionalCards;
   final RecordSearchState search;
+  final DocumentsStore documents;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +40,7 @@ class CardsScreen extends StatelessWidget {
       bankCards: bankCards,
       addressCards: addressCards,
       additionalCards: additionalCards,
+      documents: documents,
       builder: (cards) => SearchableRecords(
         records: cards,
         search: search,

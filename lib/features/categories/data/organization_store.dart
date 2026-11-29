@@ -101,6 +101,7 @@ class OrganizationStore extends ChangeNotifier {
       RecordKind.billing => 'billing_cards',
       RecordKind.text => 'text_cards',
       RecordKind.payment => 'payment_cards',
+      RecordKind.document => 'documents',
     };
     final count = await db.update(
       table,

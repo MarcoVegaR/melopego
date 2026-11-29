@@ -1,8 +1,9 @@
 import '../../addresses/domain/address_card.dart';
 import '../../cards/domain/bank_card.dart';
+import '../../documents/domain/document_record.dart';
 import 'additional_card.dart';
 
-enum RecordKind { bank, address, billing, text, payment }
+enum RecordKind { bank, address, billing, text, payment, document }
 
 sealed class SavedRecord {
   const SavedRecord(this.kind, this.id, this.createdAt);
@@ -15,12 +16,14 @@ sealed class SavedRecord {
     SavedBank(:final card) => card.categoryId,
     SavedAddress(:final card) => card.categoryId,
     SavedAdditional(:final card) => card.categoryId,
+    SavedDocument(:final document) => document.categoryId,
   };
 
   bool get isFavorite => switch (this) {
     SavedBank(:final card) => card.isFavorite,
     SavedAddress(:final card) => card.isFavorite,
     SavedAdditional(:final card) => card.isFavorite,
+    SavedDocument(:final document) => document.isFavorite,
   };
 
   (RecordKind, int) get identity => (kind, id);
@@ -30,17 +33,20 @@ sealed class SavedRecord {
     RecordKind.billing => AdditionalCardKind.billing.detailPath(id),
     RecordKind.text => AdditionalCardKind.text.detailPath(id),
     RecordKind.payment => AdditionalCardKind.payment.detailPath(id),
+    RecordKind.document => '/documents/$id',
   };
 
   static List<SavedRecord> combine(
     List<BankCard> banks,
     List<AddressCard> addresses, [
     List<AdditionalCard> additional = const [],
+    List<DocumentRecord> documents = const [],
   ]) =>
       [
         for (final bank in banks) SavedBank(bank),
         for (final address in addresses) SavedAddress(address),
         for (final card in additional) SavedAdditional(card),
+        for (final document in documents) SavedDocument(document),
       ]..sort((a, b) {
         final creation = (b.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(
           a.createdAt?.millisecondsSinceEpoch ?? 0,
@@ -74,4 +80,14 @@ final class SavedAdditional extends SavedRecord {
       );
 
   final AdditionalCard card;
+}
+
+final class SavedDocument extends SavedRecord {
+  SavedDocument(this.document)
+    : super(RecordKind.document, document.id!, document.createdAt);
+
+  final DocumentRecord document;
+
+  @override
+  int? get categoryId => document.categoryId;
 }

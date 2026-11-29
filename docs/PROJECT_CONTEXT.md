@@ -54,8 +54,9 @@ incremental y las decisiones técnicas deben ser comprensibles para el equipo.
   más limitada. La app no admite contraseñas, PIN, códigos de autenticación,
   credenciales ni códigos de seguridad de tarjetas.
 - Se debe comunicar el riesgo de perder los datos al desinstalar, perder el
-  dispositivo o borrar los datos locales. La política de copias automáticas del
-  sistema sigue pendiente.
+  dispositivo o borrar los datos locales. Android excluye los datos locales de
+  las copias automáticas y transferencias del sistema; la persona puede crear y
+  restaurar respaldos cifrados desde Ajustes.
 - El primer ingreso no exige un tutorial ni un onboarding obligatorio. El
   estado vacío del inicio debe orientar al usuario. La UX debe ser intuitiva,
   rápida, simple, moderna, consistente y accesible, y facilitar el uso con una
@@ -82,15 +83,15 @@ definición funcional.
 | Imprescindible | Crear, editar y eliminar tarjetas; persistirlas localmente; copiar el texto completo o campos individuales; compartir mediante el menú nativo. Plantillas: datos bancarios, dirección y texto libre. |
 | Alta | Plantillas de otros medios de pago y facturación. Registrar comprobantes desde galería o cámara, conservar imágenes y metadatos, verlos y compartir sus imágenes. Favoritos, búsqueda y categorías. |
 
-La Fase 10 incorpora búsqueda y filtros para tarjetas. El ordenamiento manual
-y los accesos recientes siguen pendientes. En comprobantes, la
-búsqueda se apoya en los datos registrados, como concepto, fecha, categoría,
-monto, destinatario y referencia, cuando estén disponibles.
+La Fase 10 incorpora búsqueda y filtros para registros. El ordenamiento manual
+y los accesos recientes siguen pendientes. En documentos, la búsqueda se apoya
+en los datos registrados, como concepto, fecha, categoría, monto, destinatario
+y referencia, cuando estén disponibles.
 
 ### Plantillas disponibles y reservadas
 
-Los campos de las tarjetas disponibles se detallan abajo. El inventario de
-Comprobante y Categoría sigue sujeto a revisión en sus fases.
+Los campos de las tarjetas disponibles se detallan abajo. Documentos y
+Categorías están implementados según el alcance confirmado.
 
 | Plantilla | Campos propuestos |
 | --- | --- |
@@ -99,8 +100,8 @@ Comprobante y Categoría sigue sujeto a revisión en sus fases.
 | Dirección | Plantilla disponible. Dirección escrita o enlace, con alias, referencia y datos de contacto opcionales. |
 | Datos de facturación | Plantilla disponible. Nombre o razón social y documento, con datos de contacto y alias opcionales. |
 | Texto libre | Plantilla disponible. Contenido y alias opcional. |
-| Comprobante | Reservada para la Fase 11. Imagen, concepto o título, fecha sugerida y editable; categoría, monto, destinatario, referencia y observaciones opcionales; moneda si hay monto; fecha de creación automática. |
-| Categoría | Nombre; icono y color como propuestas opcionales. |
+| Documentos | Comprobante de pago (imágenes o PDF, concepto, fecha editable, monto opcional con USD/VES, destinatario, referencia y observaciones) y Documento personal (imágenes o PDF). Ambos admiten categoría y favorito. |
+| Categoría | Nombre; icono y color siguen fuera del alcance. |
 
 El registro de un comprobante debe ser rápido. El concepto ayuda a localizarlo
 sin OCR; los campos opcionales no deben bloquear el guardado.
@@ -247,7 +248,7 @@ Los mockups son referencias; cualquier discrepancia con requisitos confirmados
 debe resolverse antes de implementar. El equipo proporcionó el icono de
 MeloPego para el lanzador de Android.
 
-La navegación inferior tiene **Inicio**, **Tarjetas**, **Comprobantes** y
+La navegación inferior tiene **Inicio**, **Tarjetas**, **Documentos** y
 **Ajustes**. Inicio muestra **Mis registros** con las tarjetas ordenadas de la
 más nueva a la más antigua por fecha de creación y separa **Favoritos** en
 primer lugar. Cada registro aparece una sola vez; solo se muestran secciones
@@ -263,9 +264,9 @@ indicador mientras está pendiente y ofrece reintentar si falla.
 
 El selector tiene seis plantillas,
 en este orden: Datos bancarios, Otros medios de pago, Dirección, Datos de
-facturación, Texto libre y Comprobante. Las primeras cinco están disponibles.
-Comprobante se muestra como «Próximamente». Inicio y
-Tarjetas combinan los cinco tipos en la misma lista; la identidad incluye el
+facturación, Texto libre y Documentos. Todas están disponibles. Documentos es
+una plantilla con los subtipos Comprobante de pago y Documento personal. Inicio y
+Tarjetas combinan los tipos guardados en la misma lista; la identidad incluye el
 tipo y el ID. El listado de tarjetas ofrece
 consulta de detalle, edición y eliminación.
 
@@ -343,8 +344,8 @@ selectores pueden ser diálogos u hojas inferiores.
 | --- | --- | --- |
 | 1 | Producto | Definir cómo mantener el catálogo local y revisar los resultados reales de compatibilidad bancaria. |
 | 2 | UX/UI | Revisar las acciones individuales de copiar y compartir sobre la tarjeta. |
-| 3 | Arquitectura | Evaluar el almacenamiento privado de imágenes antes de implementar comprobantes. |
-| 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir ordenamiento y recientes; alcance de comprobantes; identificador y firma de distribución de Android; política de copias automáticas del SO. |
+| 3 | UX/UI | Definir el alcance de ordenamiento manual y accesos recientes. |
+| 4 | Configuración técnica | Aprobar el identificador definitivo y la firma de distribución Android antes de publicar. |
 
 ## Funcionalidades pendientes de validación técnica
 
@@ -363,7 +364,7 @@ selectores pueden ser diálogos u hojas inferiores.
 | El menú nativo delega la entrega a otra aplicación. | Probar cómo se recibe texto y cómo se adjuntan imágenes en destinos habituales; abrir el menú no implica que el envío se haya completado. |
 | Cámara y galería difieren por sistema y versión; un archivo devuelto puede ser temporal. | Comprobar permisos mínimos, cancelación, persistencia de la copia al reiniciar y accesibilidad después de borrar el original. |
 | La copia de la imagen y la escritura de sus metadatos pueden fallar por separado. | Diseñar altas y borrados que no dejen registros sin imagen ni archivos huérfanos. Considerar interrupciones, falta de espacio y legibilidad. |
-| Los datos personales pueden salir del espacio privado al copiar, compartir o mediante los respaldos del SO. | Revisar contenido compartido, comportamiento del portapapeles y alcance real de las copias del sistema; evitar logs con datos personales. |
+| Los datos personales pueden salir del espacio privado al copiar, compartir o exportar un respaldo. | Revisar el contenido de lo compartido; el respaldo usa contraseña, cifrado autenticado y una acción explícita. Android excluye datos privados del respaldo automático. |
 | Los mecanismos del sistema pueden variar según la versión de Android; iOS podría diferir si se incorpora en el futuro. | Validar las integraciones en Android. La presencia de carpetas de otras plataformas no implica soporte. |
 
 ## Fuera del alcance inicial

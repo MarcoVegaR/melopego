@@ -10,9 +10,10 @@ import '../features/cards/presentation/bank_card_form.dart';
 import '../features/cards/presentation/bank_card_screen.dart';
 import '../features/cards/presentation/cards_screen.dart';
 import '../features/categories/presentation/categories_screen.dart';
+import '../features/documents/data/documents_store.dart';
+import '../features/documents/presentation/documents_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/payments/presentation/payment_card_form.dart';
-import '../features/receipts/presentation/receipts_screen.dart';
 import '../features/records/data/additional_cards_store.dart';
 import '../features/records/domain/additional_card.dart';
 import '../features/records/presentation/additional_card_screen.dart';
@@ -30,10 +31,10 @@ const _destinations = [
     icon: Icons.credit_card,
   ),
   (
-    path: '/receipts',
-    label: 'Comprobantes',
-    title: 'Comprobantes',
-    icon: Icons.receipt_long_outlined,
+    path: '/documents',
+    label: 'Documentos',
+    title: 'Documentos',
+    icon: Icons.description_outlined,
   ),
   (
     path: '/settings',
@@ -49,6 +50,7 @@ GoRouter createRouter(
   AdditionalCardsStore additionalCards, {
   required RecordSearchState homeSearch,
   required RecordSearchState cardsSearch,
+  required DocumentsStore documents,
 }) {
   final rootNavigatorKey = GlobalKey<NavigatorState>();
   return GoRouter(
@@ -110,6 +112,7 @@ GoRouter createRouter(
                 bankCards: bankCards,
                 addressCards: addressCards,
                 additionalCards: additionalCards,
+                documents: documents,
               ),
             ),
             // Inicio queda debajo del destino activo para el botón Atrás.
@@ -174,6 +177,7 @@ GoRouter createRouter(
                     bankCards: bankCards,
                     addressCards: addressCards,
                     additionalCards: additionalCards,
+                    documents: documents,
                   ),
                 ),
               ),
@@ -240,11 +244,38 @@ GoRouter createRouter(
                   ],
                 ),
               GoRoute(
-                path: 'receipts',
+                path: 'documents',
                 pageBuilder: (context, state) => NoTransitionPage(
                   key: state.pageKey,
-                  child: const ReceiptsScreen(),
+                  child: DocumentsScreen(store: documents),
                 ),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => DocumentForm(
+                      store: documents,
+                      returnToSelector:
+                          state.uri.queryParameters['return'] == 'selector',
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => DocumentScreen(
+                      store: documents,
+                      id: int.parse(state.pathParameters['id']!),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id/edit',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => DocumentForm(
+                      store: documents,
+                      id: int.parse(state.pathParameters['id']!),
+                    ),
+                  ),
+                ],
               ),
               GoRoute(
                 path: 'settings',

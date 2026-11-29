@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:melopego/features/addresses/domain/address_card.dart';
 import 'package:melopego/features/billing/domain/billing_card.dart';
 import 'package:melopego/features/cards/domain/bank_card.dart';
+import 'package:melopego/features/documents/domain/document_record.dart'
+    as document;
 import 'package:melopego/features/payments/domain/payment_card.dart';
 import 'package:melopego/features/records/domain/record_search.dart';
 import 'package:melopego/features/records/domain/saved_record.dart';
@@ -71,6 +73,15 @@ void main() {
         categoryId: 7,
       ),
     ],
+    [
+      const document.DocumentRecord(
+        id: 1,
+        type: document.DocumentType.receipt,
+        alias: 'Recibo ficticio',
+        recipient: 'Servicio de prueba',
+        reference: 'REF-00042',
+      ),
+    ],
   );
   List<(RecordKind, int)> find(
     String query, [
@@ -119,6 +130,8 @@ void main() {
       'binance 00098 pagos@': (RecordKind.payment, 1),
       'airtm n.º 0004': (RecordKind.payment, 2),
       'trabajo paypal.me/demo': (RecordKind.payment, 3),
+      'servicio prueba': (RecordKind.document, 1),
+      'ref 00042': (RecordKind.document, 1),
     };
     for (final sample in samples.entries) {
       expect(find(sample.key), [sample.value], reason: sample.key);

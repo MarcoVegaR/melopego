@@ -1,5 +1,6 @@
 import '../../billing/domain/billing_card.dart';
 import '../../categories/domain/category.dart';
+import '../../documents/domain/document_record.dart';
 import '../../payments/domain/payment_card.dart';
 import '../../texts/domain/text_card.dart';
 import 'saved_record.dart';
@@ -11,6 +12,7 @@ extension RecordKindLabel on RecordKind {
     RecordKind.billing => 'Datos de facturación',
     RecordKind.text => 'Texto libre',
     RecordKind.payment => 'Otros medios de pago',
+    RecordKind.document => 'Documentos',
   };
 }
 
@@ -177,4 +179,20 @@ bool _matches(
     ),
     _ => ([card.alias, card.title], []),
   },
+  SavedDocument(:final document) => (
+    [
+      document.alias,
+      document.title,
+      document.type == DocumentType.receipt
+          ? 'Comprobante de pago'
+          : 'Documento personal',
+      document.note,
+      document.recipient,
+      document.reference,
+      document.documentDate?.toIso8601String(),
+      document.amount,
+      document.currency?.code,
+    ],
+    [],
+  ),
 };

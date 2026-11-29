@@ -1,8 +1,17 @@
 import 'package:sqflite/sqflite.dart';
 
-const _schemaVersion = 5;
+const _schemaVersion = 6;
 
 const recordTables = [
+  'bank_cards',
+  'address_cards',
+  'billing_cards',
+  'text_cards',
+  'payment_cards',
+  'documents',
+];
+
+const _categoryMigrationTables = [
   'bank_cards',
   'address_cards',
   'billing_cards',
@@ -113,7 +122,7 @@ Future<Database> openAppDatabase({String path = 'melopego.db'}) {
             updated_at INTEGER NOT NULL
           )
         ''');
-        for (final table in recordTables) {
+        for (final table in _categoryMigrationTables) {
           await db.execute(
             'ALTER TABLE $table ADD COLUMN category_id INTEGER '
             'REFERENCES categories(id) ON DELETE SET NULL',
@@ -123,6 +132,40 @@ Future<Database> openAppDatabase({String path = 'melopego.db'}) {
             'DEFAULT 0 CHECK (is_favorite IN (0, 1))',
           );
         }
+      }
+      if (oldVersion < 6) {
+        await db.execute('''
+          CREATE TABLE documents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            document_type TEXT NOT NULL CHECK (document_type IN ('receipt', 'personal')),
+            alias TEXT,
+            document_date INTEGER,
+            amount TEXT,
+            currency TEXT CHECK (currency IN ('USD', 'VES')),
+            recipient TEXT,
+            reference TEXT,
+            note TEXT,
+            category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+            is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0, 1)),
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            CHECK ((amount IS NULL AND currency IS NULL) OR
+                   (amount IS NOT NULL AND currency IS NOT NULL)),
+            CHECK (document_type = 'receipt' OR (document_date IS NULL AND amount IS NULL AND currency IS NULL))
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE document_files (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+            file_path TEXT NOT NULL UNIQUE,
+            file_name TEXT NOT NULL,
+            mime_type TEXT NOT NULL,
+            file_size INTEGER NOT NULL CHECK (file_size > 0),
+            position INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
+          )
+        ''');
       }
     },
   );

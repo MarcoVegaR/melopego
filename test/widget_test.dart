@@ -13,12 +13,20 @@ import 'package:melopego/features/cards/domain/bank_card.dart';
 import 'package:melopego/features/cards/presentation/bank_card_list_item.dart';
 import 'package:melopego/features/categories/data/organization_store.dart';
 import 'package:melopego/features/categories/domain/category.dart';
+import 'package:melopego/features/documents/data/documents_store.dart';
+import 'package:melopego/features/documents/domain/document_record.dart'
+    as document_record;
 import 'package:melopego/features/payments/domain/payment_card.dart';
 import 'package:melopego/features/records/data/additional_cards_store.dart';
 import 'package:melopego/features/records/domain/additional_card.dart';
 import 'package:melopego/features/records/domain/saved_record.dart';
 import 'package:melopego/features/records/presentation/saved_records_content.dart';
 import 'package:melopego/features/texts/domain/text_card.dart';
+
+class _MemoryDocuments extends DocumentsStore {
+  @override
+  Future<List<document_record.DocumentRecord>> get documents async => const [];
+}
 
 class _MemoryAdditionalCards extends AdditionalCardsStore {
   final _items = <(AdditionalCardKind, int), AdditionalCard>{};
@@ -252,12 +260,15 @@ Future<_MemoryBankCards> _pumpApp(
   addTearDown(addressStore.dispose);
   final additionalStore = additional ?? _MemoryAdditionalCards();
   addTearDown(additionalStore.dispose);
+  final documents = _MemoryDocuments();
+  addTearDown(documents.dispose);
   await tester.pumpWidget(
     MeloPegoApp(
       bankCards: store,
       addressCards: addressStore,
       additionalCards: additionalStore,
       organization: organization,
+      documents: documents,
     ),
   );
   await tester.pumpAndSettle();
@@ -726,7 +737,7 @@ void main() {
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(
       bar.destinations.map((widget) => (widget as NavigationDestination).label),
-      ['Inicio', 'Tarjetas', 'Comprobantes', 'Ajustes'],
+      ['Inicio', 'Tarjetas', 'Documentos', 'Ajustes'],
     );
     expect(bar.selectedIndex, 0);
   });
@@ -737,8 +748,8 @@ void main() {
     final bar = find.byType(NavigationBar);
     for (final (index, label, text) in [
       (1, 'Tarjetas', 'Aún no hay tarjetas'),
-      (2, 'Comprobantes', 'Aún no hay comprobantes'),
-      (3, 'Ajustes', 'MeloPego'),
+      (2, 'Documentos', 'Aún no hay documentos'),
+      (3, 'Ajustes', 'Categorías'),
     ]) {
       await tester.tap(find.descendant(of: bar, matching: find.text(label)));
       await tester.pumpAndSettle();
@@ -764,64 +775,63 @@ void main() {
     expect(find.text('Crear primer registro'), findsOneWidget);
   });
 
-  testWidgets(
-    'El selector habilita cinco plantillas y deja Comprobante pendiente',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(420, 1000));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await _pumpApp(tester);
+  testWidgets('El selector habilita las seis plantillas disponibles', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _pumpApp(tester);
 
-      await tester.tap(find.text('Crear primer registro'));
-      await tester.pumpAndSettle();
-      expect(find.text('Nuevo registro'), findsOneWidget);
-      expect(find.text('¿Qué deseas guardar?'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.textContaining('Próximamente'), findsOneWidget);
-      expect(find.textContaining('Disponible'), findsNWidgets(5));
-      expect(find.text('Datos bancarios'), findsOneWidget);
-      expect(find.text('Pago Móvil'), findsNothing);
-      expect(find.text('Cuenta bancaria'), findsNothing);
-      expect(
-        find.textContaining('Transferencias bancarias y Pago Móvil.'),
-        findsOneWidget,
-      );
-      expect(
-        tester.widgetList<ListTile>(find.byType(ListTile)).map((tile) {
-          final label = (tile.title! as Text).data;
-          expect(tile.enabled, label != 'Comprobante');
-          return label;
-        }),
-        [
-          'Datos bancarios',
-          'Otros medios de pago',
-          'Dirección',
-          'Datos de facturación',
-          'Texto libre',
-          'Comprobante',
-        ],
-      );
+    await tester.tap(find.text('Crear primer registro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nuevo registro'), findsOneWidget);
+    expect(find.text('¿Qué deseas guardar?'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.textContaining('Próximamente'), findsNothing);
+    expect(find.textContaining('Disponible'), findsNWidgets(6));
+    expect(find.text('Datos bancarios'), findsOneWidget);
+    expect(find.text('Pago Móvil'), findsNothing);
+    expect(find.text('Cuenta bancaria'), findsNothing);
+    expect(
+      find.textContaining('Transferencias bancarias y Pago Móvil.'),
+      findsOneWidget,
+    );
+    expect(
+      tester.widgetList<ListTile>(find.byType(ListTile)).map((tile) {
+        final label = (tile.title! as Text).data;
+        expect(tile.enabled, isTrue);
+        return label;
+      }),
+      [
+        'Datos bancarios',
+        'Otros medios de pago',
+        'Dirección',
+        'Datos de facturación',
+        'Texto libre',
+        'Documentos',
+      ],
+    );
 
-      await tester.tap(find.text('Datos bancarios'));
-      await tester.pumpAndSettle();
-      expect(find.text('Datos generales'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      expect(find.text('Nuevo registro'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      expect(find.text('Crear primer registro'), findsOneWidget);
+    await tester.tap(find.text('Datos bancarios'));
+    await tester.pumpAndSettle();
+    expect(find.text('Datos generales'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Nuevo registro'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Crear primer registro'), findsOneWidget);
 
-      await tester.tap(find.text('Crear primer registro'));
-      await tester.pumpAndSettle();
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Crear primer registro'), findsOneWidget);
-      expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        0,
-      );
-    },
-  );
+    await tester.tap(find.text('Crear primer registro'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Crear primer registro'), findsOneWidget);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
+  });
 
   testWidgets('Inicio y el selector se desplazan con texto ampliado', (
     tester,
@@ -837,9 +847,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(create);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Comprobante'), 180);
+    await tester.scrollUntilVisible(find.text('Documentos'), 180);
     await tester.pumpAndSettle();
-    expect(find.text('Comprobante').hitTestable(), findsOneWidget);
+    expect(find.text('Documentos').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -936,11 +946,14 @@ void main() {
     addTearDown(addresses.dispose);
     final additional = _MemoryAdditionalCards();
     addTearDown(additional.dispose);
+    final documents = _MemoryDocuments();
+    addTearDown(documents.dispose);
     await tester.pumpWidget(
       MeloPegoApp(
         bankCards: store,
         addressCards: addresses,
         additionalCards: additional,
+        documents: documents,
       ),
     );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);

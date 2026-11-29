@@ -6,6 +6,8 @@ import '../../addresses/domain/address_card.dart';
 import '../../cards/data/bank_cards_store.dart';
 import '../../cards/domain/bank_card.dart';
 import '../../cards/presentation/bank_card_list_item.dart';
+import '../../documents/data/documents_store.dart';
+import '../../documents/domain/document_record.dart' as import_document;
 import '../../payments/domain/payment_card.dart';
 import '../../texts/domain/text_card.dart';
 import '../data/additional_cards_store.dart';
@@ -20,12 +22,14 @@ class SavedRecordsContent extends StatelessWidget {
     required this.bankCards,
     required this.addressCards,
     required this.additionalCards,
+    required this.documents,
     required this.builder,
   });
 
   final BankCardsStore bankCards;
   final AddressCardsStore addressCards;
   final AdditionalCardsStore additionalCards;
+  final DocumentsStore documents;
   final Widget Function(List<SavedRecord>) builder;
 
   @override
@@ -38,39 +42,58 @@ class SavedRecordsContent extends StatelessWidget {
       builder: (context, addresses) => RecordsRead<AdditionalCard>(
         listenable: additionalCards,
         read: () => additionalCards.cards,
-        builder: (context, additional) {
-          final bankError = readFinished(banks) && banks.hasError;
-          final addressError = readFinished(addresses) && addresses.hasError;
-          final additionalError =
-              readFinished(additional) && additional.hasError;
-          if (bankError || addressError || additionalError) {
-            return RecordReadFailure(
-              retry: () {
-                if (bankError) bankCards.refresh();
-                if (addressError) addressCards.refresh();
-                if (additionalError) additionalCards.refresh();
-              },
-            );
-          }
-          if ((banks.data, addresses.data, additional.data) case (
-            final bankData?,
-            final addressData?,
-            final additionalData?,
-          )) {
-            final records = SavedRecord.combine(
-              bankData,
-              addressData,
-              additionalData,
-            );
-            if (records.isNotEmpty ||
-                (readFinished(banks) &&
-                    readFinished(addresses) &&
-                    readFinished(additional))) {
-              return builder(records);
+        builder: (context, additional) => RecordsRead(
+          listenable: documents,
+          read: () => documents.documents,
+          builder: (context, documentSnapshot) {
+            final bankError = readFinished(banks) && banks.hasError;
+            final addressError = readFinished(addresses) && addresses.hasError;
+            final additionalError =
+                readFinished(additional) && additional.hasError;
+            final documentsError =
+                readFinished(documentSnapshot) && documentSnapshot.hasError;
+            if (bankError ||
+                addressError ||
+                additionalError ||
+                documentsError) {
+              return RecordReadFailure(
+                retry: () {
+                  if (bankError) bankCards.refresh();
+                  if (addressError) addressCards.refresh();
+                  if (additionalError) additionalCards.refresh();
+                  if (documentsError) documents.refresh();
+                },
+              );
             }
-          }
-          return const Center(child: CircularProgressIndicator());
-        },
+            if ((
+                  banks.data,
+                  addresses.data,
+                  additional.data,
+                  documentSnapshot.data,
+                )
+                case (
+                  final bankData?,
+                  final addressData?,
+                  final additionalData?,
+                  final documentData?,
+                )) {
+              final records = SavedRecord.combine(
+                bankData,
+                addressData,
+                additionalData,
+                documentData,
+              );
+              if (records.isNotEmpty ||
+                  (readFinished(banks) &&
+                      readFinished(addresses) &&
+                      readFinished(additional) &&
+                      readFinished(documentSnapshot))) {
+                return builder(records);
+              }
+            }
+            return const Center(child: CircularProgressIndicator());
+          },
+        ),
       ),
     ),
   );
@@ -122,5 +145,34 @@ class SavedRecordTile extends StatelessWidget {
       onTap: onTap,
       isFreeText: card is TextCard,
     ),
+    SavedDocument(:final document) => DocumentListTile(
+      document: document,
+      onTap: onTap,
+    ),
   };
+}
+
+class DocumentListTile extends StatelessWidget {
+  const DocumentListTile({
+    super.key,
+    required this.document,
+    required this.onTap,
+  });
+
+  final import_document.DocumentRecord document;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => RecordListTile(
+    record: SavedDocument(document),
+    icon: document.type == import_document.DocumentType.receipt
+        ? Icons.receipt_long_outlined
+        : Icons.badge_outlined,
+    title: document.title,
+    subtitle: Text(
+      '${document.type == import_document.DocumentType.receipt ? 'Comprobante de pago' : 'Documento personal'} · ${document.files.length} ${document.files.length == 1 ? 'archivo' : 'archivos'}',
+    ),
+    fullText: () => '',
+    onTap: onTap,
+  );
 }

@@ -46,7 +46,7 @@ los conteos; la lectura se reutiliza hasta que cambia una categoría o un regist
 La búsqueda de Fase 10 usa los modelos completos que ya carga
 `SavedRecordsContent`. `findSavedRecords` filtra la lista en memoria y conserva
 el orden y la identidad compuesta de `SavedRecord`. No consulta SQLite por
-pulsación ni modifica el esquema v5. Los nombres vienen de la lectura
+pulsación ni modifica el esquema v6. Los nombres vienen de la lectura
 compartida de categorías. `MeloPegoApp` posee dos estados de consulta
 temporales con `TextEditingController` y `ValueNotifier`; la navegación
 conserva los criterios sin persistirlos. `SearchableRecords` comparte la
@@ -61,6 +61,12 @@ creación diferida de filas. La hoja modal mantiene un borrador local.
 | `material_ui` 1.11.1 | Implementación oficial de Material y localización al español. Ya venía con la plantilla; `flutter/material.dart` está deprecado en Flutter 3.50.1. |
 | `go_router` 18.1.4 | Rutas declarativas, barra inferior compartida y pantalla de ruta desconocida. |
 | `sqflite` 2.4.6 | Apertura y versionamiento de SQLite en Android. |
+| `image_picker`, `file_picker` | Captura de comprobantes y selección del usuario mediante el selector Android. |
+| `pdfrx` | Visor de PDF sin conexión en Android. |
+| `path_provider`, `uuid` | Directorio privado para copias y nombres no predecibles. |
+| `share_plus` | Compartir explícitamente archivos mediante el menú nativo. |
+| `archive`, `cryptography` | Contenedor ZIP y respaldo autenticado AES-GCM con clave derivada por contraseña. |
+| `package_info_plus` | Versión instalada en Acerca de. |
 | `flutter_test`, `integration_test`, `flutter_lints` | Pruebas de widgets, pruebas en dispositivo y reglas de análisis estándar. |
 
 Se retiró `cupertino_icons` porque el scaffold no usa esos iconos. Se versiona
@@ -69,14 +75,15 @@ Se retiró `cupertino_icons` porque el scaffold no usa esos iconos. Se versiona
 ## Navegación y diseño
 
 `ShellRoute` mantiene una sola barra inferior; `context.go` cambia entre `/`,
-`/cards`, `/receipts` y `/settings` sin apilar el historial de pestañas. Inicio
+`/cards`, `/documents` y `/settings` sin apilar el historial de pestañas. Inicio
 es la ruta padre: Atrás desde otro destino vuelve a Inicio; desde Inicio el
 sistema puede salir de la app. La ruta desconocida ofrece volver al inicio.
 `/records/new` es hija de Inicio y se presenta en el navegador raíz, por
 encima de la barra inferior. Atrás cierra el selector y restaura Inicio.
 La lista de plantillas es estática; cada opción solo estará habilitada cuando
-tenga una ruta real. Las cinco plantillas de texto están habilitadas;
-Comprobante queda pendiente. Inicio y Tarjetas abren el mismo selector.
+tenga una ruta real. Las seis plantillas están disponibles; Documentos incluye
+los subtipos Comprobante de pago y Documento personal. Inicio y Tarjetas abren
+el mismo selector.
 
 `/records/new/bank-details` abre el formulario; `/cards/:id` presenta el
 detalle y `/cards/:id/edit` reutiliza el formulario precargado. Tras guardar
@@ -134,7 +141,7 @@ de letra lo requieren. El selector usa filas Material con iconos y estado
 
 `openAppDatabase()` abre `melopego.db` en el directorio privado que resuelve
 `sqflite`. La apertura es diferida: solo se llama cuando una funcionalidad
-requiere datos. El esquema está en versión **5**: la instalación nueva aplica
+requiere datos. El esquema está en versión **6**: la instalación nueva aplica
 las migraciones acumulativas; v3 añadió `address_cards` y v4 añade
 `billing_cards`, `text_cards` y `payment_cards` en una sola actualización
 transaccional, sin borrar ni reescribir `bank_cards` ni `address_cards`.
@@ -150,6 +157,22 @@ eliminar una categoría. La migración no reescribe los campos ni fechas que ya
 existían. Cambiar favorito o categoría desde Detalle actualiza únicamente esa
 columna; guardar desde un formulario incluye `category_id` solo si cambió
 explícitamente la selección y nunca sobrescribe `is_favorite`.
+
+La migración v5 → v6 crea `documents` y `document_files`. Documentos unifica
+los comprobantes de pago y los documentos personales, mientras que los
+originales se copian al directorio privado de soporte y SQLite conserva rutas
+relativas, MIME, tamaño y orden. El borrado solo elimina una copia privada sin
+referencias; no modifica los originales elegidos por la persona. Se admiten
+hasta 10 archivos por documento, 25 MB por archivo y 100 MB en conjunto.
+
+Los respaldos portables incluyen las tablas y los archivos. El formato
+versionado se serializa en ZIP y se cifra con AES-256-GCM; la clave se deriva
+con PBKDF2-HMAC-SHA256 (600 000 iteraciones, sal aleatoria). La contraseña no se
+guarda. La restauración autentica y valida el archivo antes de cambiar datos,
+prepara los archivos con nombres privados nuevos y reemplaza las tablas dentro
+de una transacción SQLite; si falla, la transacción conserva los datos previos.
+Android excluye los datos locales de respaldos y transferencias automáticos del
+sistema.
 
 La tabla incluye un ID entero, código bancario, tipo y número de documento,
 teléfono, número y tipo de cuenta, titular, alias y fechas de creación y
@@ -221,6 +244,12 @@ persistencia, conteos, favoritos y el portapapeles sin metadatos.
 La Fase 10 cubre normalización, intersección, orden e identidad en pruebas
 unitarias; filtros, navegación y actualizaciones reactivas en widget tests;
 y SQLite, portapapeles real y reinicio de criterios en Android.
+Las Fases 11/12 añaden pruebas de límites de metadatos y búsqueda en documentos,
+migración a v6 desde v3/v4, almacenamiento privado, eliminación y respaldo
+cifrado con rechazo de contraseña incorrecta y restauración correcta. La suite
+Android principal se ejecutó en el usuario 0 con bases aisladas después de que
+una ejecución global en usuario 11 agotara su timeout; la medición de documentos
+posterior sí pasó en el perfil 11.
 Los comandos están
 en el [README](../README.md).
 
@@ -237,14 +266,27 @@ del teclado o de la pantalla.
 
 | Registros | Cálculo de coincidencias | Cambio de texto + frame |
 | ---: | ---: | ---: |
-| 10 | 0,86 ms | 115,77 ms |
-| 100 | 8,85 ms | 134,99 ms |
-| 500 | 29,01 ms | 117,75 ms |
-| 1.000 | 54,42 ms | 139,81 ms |
+| 10 | 0,74 ms | 113,42 ms |
+| 100 | 6,75 ms | 133,95 ms |
+| 500 | 28,56 ms | 219,53 ms |
+| 1.000 | 54,47 ms | 259,09 ms |
 
 El cálculo a 1.000 registros quedó por debajo del objetivo orientativo de
 100 ms. El flujo también comprueba ausencia de coincidencias, combinación de
 filtros y desplazamiento. Los tiempos se informan sin umbrales en CI.
+
+### Medición de documentos (Fase 11)
+
+Android 16 (API 36), `emulator-5554` x86_64, perfil CI `11`, APK debug,
+Flutter 3.50.1, anfitrión Intel Core i5-8400T. Cada guardado crea un registro
+ficticio con una imagen PNG local, y cada lectura verifica el conjunto completo.
+Una ejecución; milisegundos, sin umbrales por depender del dispositivo.
+
+| Documentos | Guardado | Lectura |
+| ---: | ---: | ---: |
+| 1 | 743 ms | 26 ms |
+| 10 | 264 ms | 35 ms |
+| 100 | 1.265 ms | 98 ms |
 
 ## Integración continua
 

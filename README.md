@@ -2,11 +2,12 @@
 
 Aplicación móvil para guardar, organizar y compartir información de uso
 frecuente. Se desarrolla como proyecto de aprendizaje con Flutter. El flujo
-inicial incluye el splash nativo, Inicio y el selector de seis plantillas.
+inicial incluye el splash nativo, Inicio y seis plantillas.
 Puedes crear, consultar, editar y eliminar **Datos bancarios** (transferencias y
 Pago Móvil), **Dirección**, **Datos de facturación**, **Texto libre** y **Otros
-medios de pago** (Zelle, Binance Pay, PayPal y Otro). **Comprobante** está
-reservada para la Fase 11. Las validaciones y el almacenamiento funcionan sin red.
+medios de pago** (Zelle, Binance Pay, PayPal y Otro), y **Documentos**:
+comprobantes de pago y documentos personales con imágenes o PDF. Las
+validaciones y el almacenamiento funcionan sin red.
 Marca con la estrella las tarjetas que quieras ver primero en **Favoritos**
 de Inicio. Las demás quedan en **Mis registros**. Tarjetas conserva un solo
 listado cronológico. Crea categorías en **Ajustes → Categorías**, desde un
@@ -17,6 +18,12 @@ Puedes abrir una tarjeta, copiar sus datos, compartirlos con el menú nativo
 de Android o pulsar **Nuevo registro** para crear otra. Desde el detalle
 también puedes copiar o compartir campos individuales. Las categorías y
 favoritos quedan dentro de MeloPego.
+
+Documentos conserva copias privadas de los archivos. En Ajustes puedes revisar
+el espacio utilizado, crear un respaldo cifrado con contraseña y restaurar un
+respaldo validado. La contraseña no se guarda; Android excluye los datos de las
+copias automáticas del sistema. Recuerda que perder la contraseña impide abrir
+el respaldo.
 
 En **Inicio** y **Tarjetas**, usa **Buscar registros** para encontrar datos
 por nombre, categoría, documento, teléfono, identificador o contenido. Puedes
@@ -61,7 +68,7 @@ flutter build apk --debug
 `flutter test` no necesita un dispositivo. Las pruebas de `integration_test/`
 ejecutan en Android la navegación, la migración, la reapertura de SQLite y el
 flujo de acceso rápido desde Inicio en bases aisladas con datos ficticios.
-La suite comprueba la migración a SQLite v5, la conservación de los cinco tipos,
+La suite comprueba la migración a SQLite v6, la conservación de los tipos,
 el portapapeles Android y la persistencia de categorías y favoritos.
 Verifica el dispositivo y el usuario Android de destino; usa preferentemente
 un emulador, dispositivo o perfil dedicado a pruebas. Para elegir un perfil
