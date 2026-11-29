@@ -47,6 +47,26 @@ Future<void> _enter(WidgetTester tester, String label, String value) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _createCard(
+  WidgetTester tester, {
+  required String action,
+  required String alias,
+  required String document,
+}) async {
+  await _tap(tester, find.text(action));
+  await _tap(tester, find.text('Datos bancarios'));
+  await _tap(tester, find.text('Selecciona un banco'));
+  await _enter(tester, 'Buscar banco', '0134');
+  await _tap(tester, find.text('Banesco'));
+  await _tap(tester, find.text('Tipo de documento'));
+  await _tap(tester, find.text('V · Cédula venezolana').last);
+  await _enter(tester, 'Número de documento', document);
+  await _enter(tester, 'Teléfono de Pago Móvil', '04120000000');
+  await _enter(tester, 'Alias de la tarjeta (opcional)', alias);
+  await _tap(tester, find.text('Guardar tarjeta'));
+  await _waitForText(tester, alias);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -168,8 +188,8 @@ void main() {
     await tester.pumpWidget(MeloPegoApp(bankCards: reopened));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tus registros'), findsOneWidget);
-    await _tap(tester, find.text('Ver tarjetas'));
+    expect(find.text('Mis registros'), findsOneWidget);
+    await _tap(tester, find.text('Tarjetas'));
     await _tap(tester, find.text('Tarjeta de prueba'));
     expect(find.text('V-00.123.456'), findsOneWidget);
     expect(find.text('0134 0000 0000 0000 0000'), findsOneWidget);
@@ -191,5 +211,86 @@ void main() {
     await _tap(tester, find.text('Inicio'));
     expect(find.text('Crear primer registro'), findsOneWidget);
     expect(await reopened.cards, isEmpty);
+  });
+
+  testWidgets('Inicio: crea, ordena, copia, edita y elimina dos registros', (
+    tester,
+  ) async {
+    final path = _testDatabase();
+    final store = BankCardsStore(
+      openDatabase: () => openAppDatabase(path: path),
+    );
+    addTearDown(store.dispose);
+    await tester.pumpWidget(MeloPegoApp(bankCards: store));
+    await _waitForText(tester, 'Crear primer registro');
+
+    const first = 'Registro ficticio uno';
+    const second = 'Registro ficticio dos';
+    await _createCard(
+      tester,
+      action: 'Crear primer registro',
+      alias: first,
+      document: '00123456',
+    );
+    await _tap(tester, find.byType(BackButton));
+    await _waitForText(tester, first);
+    await _createCard(
+      tester,
+      action: 'Nuevo registro',
+      alias: second,
+      document: '00123457',
+    );
+    await _tap(tester, find.byType(BackButton));
+    await _waitForText(tester, second);
+
+    void expectNewestFirst(String oldest) {
+      expect(
+        tester.getTopLeft(find.text(second)).dy,
+        lessThan(tester.getTopLeft(find.text(oldest)).dy),
+      );
+    }
+
+    expectNewestFirst(first);
+    final cards = await store.cards;
+    expect(cards.map((card) => card.alias), [second, first]);
+    final db = await openAppDatabase(path: path);
+    await db.update(
+      'bank_cards',
+      {'created_at': cards.last.createdAt!.millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [cards.first.id],
+    );
+    store.refresh();
+    await tester.pumpAndSettle();
+    expectNewestFirst(first);
+
+    await _tap(tester, find.byTooltip('Copiar todo').first);
+    expect(
+      (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+      'Banco: Banesco (0134)\nCédula: V-00123457\nTeléfono: 04120000000',
+    );
+    expect(find.text('Mis registros'), findsOneWidget);
+
+    await _tap(tester, find.text(first));
+    expect(find.text('V-00.123.456'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Acciones de tarjeta'));
+    await _tap(tester, find.text('Editar tarjeta'));
+    const edited = 'Primer registro ficticio editado';
+    await _enter(tester, 'Alias de la tarjeta (opcional)', edited);
+    await _tap(tester, find.text('Guardar tarjeta'));
+    await _waitForText(tester, edited);
+    await _tap(tester, find.byType(BackButton));
+    await _waitForText(tester, edited);
+    expectNewestFirst(edited);
+
+    for (final alias in [edited, second]) {
+      await _tap(tester, find.text(alias));
+      await _tap(tester, find.byTooltip('Acciones de tarjeta'));
+      await _tap(tester, find.text('Eliminar tarjeta'));
+      await _tap(tester, find.text('Eliminar'));
+      expect(find.text(alias), findsNothing);
+    }
+    await _waitForText(tester, 'Crear primer registro');
+    expect(await store.cards, isEmpty);
   });
 }

@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../cards/data/bank_cards_store.dart';
+import '../../cards/domain/bank_card.dart';
+import '../../cards/presentation/bank_card_list_item.dart';
 import '../../cards/presentation/bank_cards_content.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -14,7 +16,7 @@ class HomeScreen extends StatelessWidget {
     return BankCardsContent(
       store: store,
       builder: (cards) =>
-          cards.isEmpty ? _buildEmpty(context) : const _HomeWithCards(),
+          cards.isEmpty ? _buildEmpty(context) : _HomeWithCards(cards: cards),
     );
   }
 
@@ -69,34 +71,44 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _HomeWithCards extends StatelessWidget {
-  const _HomeWithCards();
+  const _HomeWithCards({required this.cards});
+
+  final List<BankCard> cards;
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            'Tus registros',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Consulta tus datos bancarios guardados o crea otro registro.',
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => context.go('/cards'),
-            icon: const Icon(Icons.credit_card),
-            label: const Text('Ver tarjetas'),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => context.go('/records/new'),
-            icon: const Icon(Icons.add),
-            label: const Text('Nuevo registro'),
-          ),
-        ],
+    final theme = Theme.of(context);
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.go('/records/new'),
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: theme.colorScheme.onPrimary,
+        icon: const Icon(Icons.add),
+        label: const Text('Nuevo registro'),
+      ),
+      body: SafeArea(
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+          itemCount: cards.length + 1,
+          separatorBuilder: (context, index) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Semantics(
+                header: true,
+                child: Text(
+                  'Mis registros',
+                  style: theme.textTheme.headlineSmall,
+                ),
+              );
+            }
+            final card = cards[index - 1];
+            return BankCardListItem(
+              key: ValueKey(card.id),
+              card: card,
+              onTap: () => context.go('/cards/${card.id}'),
+            );
+          },
+        ),
       ),
     );
   }

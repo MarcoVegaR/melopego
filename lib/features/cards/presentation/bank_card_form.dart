@@ -8,10 +8,16 @@ import '../domain/venezuelan_bank.dart';
 import 'bank_picker.dart';
 
 class BankCardForm extends StatefulWidget {
-  const BankCardForm({super.key, required this.store, this.card});
+  const BankCardForm({
+    super.key,
+    required this.store,
+    this.card,
+    this.fromCards = false,
+  });
 
   final BankCardsStore store;
   final BankCard? card;
+  final bool fromCards;
 
   @override
   State<BankCardForm> createState() => _BankCardFormState();
@@ -111,7 +117,14 @@ class _BankCardFormState extends State<BankCardForm> {
           alias: optionalBankText(_alias.text),
         ),
       );
-      if (mounted) context.go('/cards/$id');
+      if (!mounted) return;
+      if (widget.card != null) {
+        context.pop();
+      } else if (widget.fromCards) {
+        context.pushReplacement('/cards/$id');
+      } else {
+        context.go('/cards/$id');
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);

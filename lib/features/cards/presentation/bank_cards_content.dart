@@ -20,7 +20,12 @@ class BankCardsContent extends StatelessWidget {
       builder: (context, _) => FutureBuilder(
         future: store.cards,
         builder: (context, snapshot) {
-          if (snapshot.hasError) {
+          final finished = snapshot.connectionState == ConnectionState.done;
+          if (snapshot.data case final cards?
+              when finished || cards.isNotEmpty) {
+            return builder(cards);
+          }
+          if (finished && snapshot.hasError) {
             return Center(
               child: TextButton(
                 onPressed: store.refresh,
@@ -28,7 +33,6 @@ class BankCardsContent extends StatelessWidget {
               ),
             );
           }
-          if (snapshot.data case final cards?) return builder(cards);
           return const Center(child: CircularProgressIndicator());
         },
       ),

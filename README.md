@@ -5,9 +5,10 @@ frecuente. Se desarrolla como proyecto de aprendizaje con Flutter. El flujo
 inicial incluye el splash nativo, Inicio y el selector de seis plantillas.
 **Datos bancarios** es la única plantilla disponible: permite guardar, consultar,
 editar y eliminar tarjetas para transferencias, Pago Móvil o ambas modalidades.
-Desde el detalle puedes copiar o compartir cada campo, o copiar/compartir todos
-los datos con el menú nativo de Android. El listado también ofrece accesos
-rápidos para copiar y compartir todos los datos.
+Inicio muestra **Mis registros** del más reciente al más antiguo. Puedes abrir
+una tarjeta, copiar todos sus datos, compartirlos con el menú nativo de Android
+o pulsar **Nuevo registro** para crear otra. Tarjetas conserva estos accesos y
+desde el detalle también puedes copiar o compartir campos individuales.
 
 ## Preparar el entorno
 
@@ -41,8 +42,13 @@ flutter build apk --debug
 ```
 
 `flutter test` no necesita un dispositivo. Las pruebas de `integration_test/`
-ejecutan en Android la navegación, la migración y el flujo de Datos bancarios
-en bases SQLite aisladas, incluida la reapertura. El APK debug se genera en
+ejecutan en Android la navegación, la migración, la reapertura de SQLite y el
+flujo de acceso rápido desde Inicio en bases aisladas con datos ficticios.
+Verifica el dispositivo y el usuario Android de destino; usa preferentemente
+un emulador, dispositivo o perfil dedicado a pruebas. Para elegir un perfil
+Android, añade `--device-user <id-usuario>`. Flutter desinstala la app al
+terminar la integración por defecto; `--no-uninstall` evita esa desinstalación
+como protección adicional. El APK debug se genera en
 `build/app/outputs/flutter-apk/app-debug.apk`.
 
 ## Código y CI

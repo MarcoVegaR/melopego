@@ -100,7 +100,10 @@ GoRouter createRouter(BankCardsStore bankCards) {
                   GoRoute(
                     path: 'bank-details',
                     parentNavigatorKey: rootNavigatorKey,
-                    builder: (context, state) => BankCardForm(store: bankCards),
+                    builder: (context, state) => BankCardForm(
+                      store: bankCards,
+                      fromCards: state.uri.queryParameters['from'] == 'cards',
+                    ),
                   ),
                 ],
               ),
@@ -110,25 +113,25 @@ GoRouter createRouter(BankCardsStore bankCards) {
                   key: state.pageKey,
                   child: CardsScreen(store: bankCards),
                 ),
+              ),
+              // From Inicio, the canonical detail sits above Inicio. Tarjetas
+              // pushes the same detail above its current navigation stack.
+              GoRoute(
+                path: 'cards/:id',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) => BankCardScreen(
+                  store: bankCards,
+                  id: int.tryParse(state.pathParameters['id']!),
+                ),
                 routes: [
                   GoRoute(
-                    path: ':id',
+                    path: 'edit',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => BankCardScreen(
                       store: bankCards,
                       id: int.tryParse(state.pathParameters['id']!),
+                      editing: true,
                     ),
-                    routes: [
-                      GoRoute(
-                        path: 'edit',
-                        parentNavigatorKey: rootNavigatorKey,
-                        builder: (context, state) => BankCardScreen(
-                          store: bankCards,
-                          id: int.tryParse(state.pathParameters['id']!),
-                          editing: true,
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),

@@ -165,8 +165,16 @@ debe resolverse antes de implementar. El equipo proporcionó el icono de
 MeloPego para el lanzador de Android.
 
 La navegación inferior tiene **Inicio**, **Tarjetas**, **Comprobantes** y
-**Ajustes**. Cuando no hay tarjetas, Inicio muestra **Crear primer registro**;
-cuando las hay, permite consultarlas y crear otro registro. El selector tiene seis plantillas,
+**Ajustes**. En la Fase 07, Inicio muestra **Mis registros** con las tarjetas
+ordenadas de la más nueva a la más antigua por fecha de creación; los empates
+se resuelven por ID descendente. Editar no cambia el orden. Cada tarjeta abre
+su detalle y ofrece **Copiar todo** y **Compartir todo**. La vista muestra
+información para identificar el registro, sin exponer documento, teléfono ni
+cuenta. **Nuevo registro** abre el selector existente; sin tarjetas, se conserva
+el estado vacío con **Crear primer registro**. La lectura inicial muestra un
+indicador mientras está pendiente y ofrece reintentar si falla.
+
+El selector tiene seis plantillas,
 en este orden: Datos bancarios, Otros medios de pago, Dirección, Datos de
 facturación, Texto libre y Comprobante. Datos bancarios está disponible; las
 otras cinco se muestran como «Próximamente». El listado de tarjetas ofrece

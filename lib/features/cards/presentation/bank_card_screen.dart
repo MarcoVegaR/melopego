@@ -31,8 +31,8 @@ class BankCardScreen extends StatelessWidget {
             appBar: AppBar(title: const Text('Tarjeta no disponible')),
             body: Center(
               child: TextButton(
-                onPressed: () => context.go('/cards'),
-                child: const Text('Volver a Tarjetas'),
+                onPressed: () => context.pop(),
+                child: const Text('Volver'),
               ),
             ),
           );
@@ -84,7 +84,7 @@ class _BankCardDetailState extends State<_BankCardDetail> {
     if (confirmed == true) {
       try {
         await widget.store.delete(widget.card.id!);
-        if (mounted) context.go('/cards');
+        if (mounted) context.pop();
         return;
       } catch (_) {
         if (!mounted) return;
@@ -116,7 +116,7 @@ class _BankCardDetailState extends State<_BankCardDetail> {
               if (delete) {
                 _delete();
               } else {
-                context.go('/cards/${card.id}/edit');
+                context.push('/cards/${card.id}/edit');
               }
             },
             itemBuilder: (context) => const [

@@ -55,9 +55,18 @@ transferencias como Pago Móvil. Las otras cinco siguen pendientes.
 
 `/records/new/bank-details` abre el formulario; `/cards/:id` presenta el
 detalle y `/cards/:id/edit` reutiliza el formulario precargado. Tras guardar
-se muestra el detalle, y tras eliminar se vuelve a Tarjetas. El formulario
-confirma el descarte si hay cambios sin guardar. Inicio muestra el estado
-vacío o los accesos a Tarjetas y Nuevo registro según la lista real.
+se muestra el detalle. Atrás y la eliminación vuelven al listado de origen;
+un enlace directo al detalle tiene Inicio debajo. El formulario confirma el
+descarte si hay cambios sin guardar.
+
+En la Fase 07, Inicio usa `BankCardsContent` para resolver carga inicial,
+lectura con reintento o contenido. Si la consulta está vacía, conserva el diseño
+y el botón **Crear primer registro**. Con datos, muestra **Mis registros**
+y el botón flotante **Nuevo registro**. Inicio y Tarjetas reutilizan
+`BankCardListItem` para abrir detalle y ofrecer las acciones rápidas.
+El mismo `BankCardsStore` actualiza ambos listados tras guardar o eliminar,
+sin consultas periódicas. Se mantiene el orden por fecha de creación e ID
+descendentes; la edición conserva la posición.
 
 Detalle muestra solo los datos disponibles, con acciones individuales de
 copiar y compartir junto a cada valor, y **Copiar todo** / **Compartir todo**.
@@ -121,13 +130,16 @@ requiere un paquete ni espera artificial y debe comprobarse en arranque en frío
 
 Las pruebas unitarias cubren búsqueda, integridad del catálogo, validaciones,
 formato estructurado y valores copiados/compartidos por campo.
-Los widget tests conservan las comprobaciones de la navegación inicial y
-cubren formulario, selector bancario, modalidades, edición, eliminación,
-valores de campo en `Clipboard`/`ACTION_SEND` y el mismo texto completo desde
-Detalle y Tarjetas.
+Los widget tests cubren la navegación inicial, formulario, selector bancario,
+modalidades, edición, eliminación, valores de campo en `Clipboard`/`ACTION_SEND`
+y el mismo texto completo desde Inicio, Detalle y Tarjetas. También verifican
+carga y reintento, y el desplazamiento de Inicio con texto ampliado.
 La integración en Android cubre Inicio, migración de SQLite y el ciclo
 crear–copiar–reabrir–editar–eliminar con archivos temporales independientes de
-la base real. Los comandos están en el [README](../README.md).
+la base real. El recorrido de Inicio con dos registros comprueba el orden,
+el desempate, el portapapeles y la recuperación del estado vacío. El selector
+nativo de compartir desde Inicio se revisa manualmente. Los comandos están
+en el [README](../README.md).
 
 El workflow [`ci.yml`](../.github/workflows/ci.yml) usa Ubuntu 24.04 y el
 mismo Flutter estable que el entorno local. CI usa JDK 21 Temurin en lugar del
@@ -141,5 +153,9 @@ otra vez en cada push a `main`; el APK debug se guarda como artefacto.
 - El texto completo es provisional: falta completar la matriz en BDVApp,
   BanescoMóvil y BNC APP. No se usa `ACTION_SEND_MULTIPLE`; cada acción
   explícita de compartir campo o todo inicia un `ACTION_SEND` con texto plano.
+- Verificar la recepción efectiva en WhatsApp de un campo y de una tarjeta
+  completa enviados desde el flujo actual de MeloPego, con datos ficticios.
+- Revisar el splash en un arranque en frío en Android anterior a 12
+  (API 24–30).
 - Aprobar el ID Android y la firma antes de distribuir. Evaluar la política de
   respaldos del sistema antes de guardar información personal.

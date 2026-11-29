@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -5,31 +7,35 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melopego/app/app.dart';
 import 'package:melopego/features/cards/data/bank_cards_store.dart';
 import 'package:melopego/features/cards/domain/bank_card.dart';
+import 'package:melopego/features/cards/presentation/bank_card_list_item.dart';
 
 class _MemoryBankCards extends BankCardsStore {
   final _items = <BankCard>[];
   int _nextId = 1;
 
   @override
-  Future<List<BankCard>> get cards async => List.of(_items);
+  Future<List<BankCard>> get cards async => _items.reversed.toList();
 
   @override
   Future<int> save(BankCard card) async {
     final id = card.id ?? _nextId++;
-    _items.removeWhere((item) => item.id == id);
-    _items.add(
-      BankCard(
-        id: id,
-        bankCode: card.bankCode,
-        documentType: card.documentType,
-        documentNumber: card.documentNumber,
-        phone: card.phone,
-        accountNumber: card.accountNumber,
-        accountType: card.accountType,
-        holder: card.holder,
-        alias: card.alias,
-      ),
+    final saved = BankCard(
+      id: id,
+      bankCode: card.bankCode,
+      documentType: card.documentType,
+      documentNumber: card.documentNumber,
+      phone: card.phone,
+      accountNumber: card.accountNumber,
+      accountType: card.accountType,
+      holder: card.holder,
+      alias: card.alias,
     );
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index < 0) {
+      _items.add(saved);
+    } else {
+      _items[index] = saved;
+    }
     notifyListeners();
     return id;
   }
@@ -38,6 +44,22 @@ class _MemoryBankCards extends BankCardsStore {
   Future<void> delete(int id) async {
     _items.removeWhere((item) => item.id == id);
     notifyListeners();
+  }
+}
+
+class _UnavailableBankCards extends BankCardsStore {
+  final firstRead = Completer<List<BankCard>>();
+  final retry = Completer<List<BankCard>>();
+  bool _retried = false;
+
+  @override
+  Future<List<BankCard>> get cards =>
+      _retried ? retry.future : firstRead.future;
+
+  @override
+  void refresh() {
+    _retried = true;
+    super.refresh();
   }
 }
 
@@ -292,8 +314,89 @@ void main() {
       );
       expect(card.documentNumber, '00123456');
       expect(card.title, 'Banesco');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Mis registros'), findsOneWidget);
+      expect(find.text('Banesco'), findsOneWidget);
+      expect(find.text('Código 0134\n$methods'), findsOneWidget);
     });
   }
+
+  testWidgets('Inicio espera la lectura y permite reintentar si falla', (
+    tester,
+  ) async {
+    final store = _UnavailableBankCards();
+    addTearDown(store.dispose);
+    await tester.pumpWidget(MeloPegoApp(bankCards: store));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Crear primer registro'), findsNothing);
+
+    store.firstRead.completeError(StateError('Error de prueba'));
+    await tester.pumpAndSettle();
+    expect(find.text('Crear primer registro'), findsNothing);
+    expect(find.textContaining('Error de prueba'), findsNothing);
+    await tester.tap(find.text('No se cargaron las tarjetas. Reintentar'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Crear primer registro'), findsNothing);
+    store.retry.complete([]);
+    await tester.pumpAndSettle();
+    expect(find.text('Crear primer registro'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('Inicio desplaza registros largos sin tapar el último', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 1120);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final store = await _pumpApp(tester);
+    for (var index = 1; index <= 12; index++) {
+      await store.save(
+        BankCard(
+          bankCode: '0134',
+          documentType: DocumentType.venezuelan,
+          documentNumber: '00123456',
+          phone: '04120000000',
+          holder: 'Persona con un nombre de prueba bastante largo',
+          alias:
+              'Registro ficticio $index con un alias bancario bastante largo',
+        ),
+      );
+    }
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Registro ficticio 12'), findsOneWidget);
+    expect(find.textContaining('Registro ficticio 1 con'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.textContaining('Registro ficticio 1 con'),
+      250,
+    );
+    final last = find.ancestor(
+      of: find.textContaining('Registro ficticio 1 con'),
+      matching: find.byType(BankCardListItem),
+    );
+    final share = find.descendant(
+      of: last,
+      matching: find.byTooltip('Compartir todo'),
+    );
+    final add = find.byType(FloatingActionButton);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomRight(share).dy,
+      lessThan(tester.getTopLeft(add).dy),
+    );
+    expect(tester.takeException(), isNull);
+    await _tap(tester, add);
+    expect(find.text('¿Qué deseas guardar?'), findsOneWidget);
+  });
 
   testWidgets('Edición precargada, descarte y eliminación confirmada', (
     tester,
@@ -311,7 +414,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('Ver tarjetas'));
+    await _tap(tester, find.text('Tarjetas'));
     await _tap(tester, find.text('Banesco · Persona de prueba'));
     await _tap(tester, find.byTooltip('Acciones de tarjeta'));
     await _tap(tester, find.text('Editar tarjeta'));
@@ -341,12 +444,35 @@ void main() {
     expect(find.text('¿Eliminar esta tarjeta?'), findsOneWidget);
     await _tap(tester, find.text('Cancelar'));
     expect(find.text('Mi tarjeta de prueba'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Nueva tarjeta'), findsOneWidget);
+    await _tap(tester, find.text('Inicio'));
+    expect(find.text('Mis registros'), findsOneWidget);
+    await _tap(tester, find.text('Mi tarjeta de prueba'));
     await _tap(tester, find.byTooltip('Acciones de tarjeta'));
     await _tap(tester, find.text('Eliminar tarjeta'));
     await _tap(tester, find.text('Eliminar'));
-    expect(find.text('Aún no hay tarjetas'), findsOneWidget);
-    await _tap(tester, find.text('Inicio'));
+    expect(find.text('Mi tarjeta de prueba'), findsNothing);
     expect(find.text('Crear primer registro'), findsOneWidget);
+  });
+
+  testWidgets('Una tarjeta creada en Tarjetas también aparece en Inicio', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await _tap(tester, find.text('Tarjetas'));
+    await _tap(tester, find.text('Nueva tarjeta'));
+    await _fillRequired(tester);
+    await _enter(tester, 'Teléfono de Pago Móvil', '04120000000');
+    await _tap(tester, find.text('Guardar tarjeta'));
+    expect(find.text('Datos bancarios'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Nueva tarjeta'), findsOneWidget);
+    await _tap(tester, find.text('Inicio'));
+    expect(find.text('Mis registros'), findsOneWidget);
+    expect(find.text('Banesco'), findsOneWidget);
   });
 
   testWidgets('Cada campo y el texto completo se copian y comparten igual', (
@@ -387,11 +513,18 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('Ver tarjetas'));
     const text =
         'Banco: Banesco (0134)\nCédula: V-00123456\n'
         'Teléfono: 04120000000\nCuenta: 01340000000000000000\n'
         'Titular: Persona de prueba\nTipo de cuenta: Corriente';
+    await _tap(tester, find.byTooltip('Copiar todo'));
+    await _tap(tester, find.byTooltip('Compartir todo'));
+    expect(find.text('Mis registros'), findsOneWidget);
+    expect(find.text('Datos bancarios'), findsNothing);
+    expect(find.text('04120000000'), findsNothing);
+    expect(find.text('01340000000000000000'), findsNothing);
+    expect(find.text('00123456'), findsNothing);
+    await _tap(tester, find.text('Tarjetas'));
     await _tap(tester, find.byTooltip('Copiar todo'));
     await _tap(tester, find.byTooltip('Compartir todo'));
     await _tap(tester, find.text('Alias interno'));
@@ -420,7 +553,7 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
     expect(clipboard.first, text);
     expect(clipboard.last, text);
-    expect(shared, [text, ...values.values, text]);
+    expect(shared, [text, text, ...values.values, text]);
     final saved = (await store.cards).single;
     expect(saved.bankCode, '0134');
     expect(saved.documentNumber, '00123456');
@@ -448,7 +581,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('Ver tarjetas'));
     await _tap(tester, find.text('Banesco'));
     final accountRow = find.ancestor(
       of: find.text('Cuenta'),
@@ -475,7 +607,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('Ver tarjetas'));
     await _tap(tester, find.text('Banesco'));
     for (final label in ['banco', 'código bancario', 'cédula', 'teléfono']) {
       expect(find.byTooltip('Copiar $label'), findsOneWidget);

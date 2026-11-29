@@ -35,6 +35,16 @@ CI se describen en [docs/PROJECT_BASELINE.md](docs/PROJECT_BASELINE.md).
   ni push hasta recibir autorización explícita para esos cambios.
 - Mantén las pruebas. Ejecuta `dart format --output=none --set-exit-if-changed lib test integration_test`,
   `flutter analyze --fatal-infos`, `flutter test` y `flutter build apk --debug`.
-  Para pruebas Android, identifica el dispositivo con `flutter devices` y
-  ejecuta `flutter test integration_test -d <id>`. Al cerrar cada etapa, indica
-  los resultados, los archivos cambiados, las decisiones y lo pendiente.
+  Al cerrar cada etapa, indica los resultados, los archivos cambiados, las
+  decisiones y lo pendiente.
+- Ejecuta la integración Android preferentemente en un emulador, dispositivo o
+  perfil dedicado a pruebas, con bases de datos aisladas y exclusivamente datos
+  ficticios. Antes de ejecutar `flutter test integration_test -d <id>`, verifica
+  el dispositivo con `flutter devices`. Si usas un perfil de pruebas, confirma
+  su ID y pásalo con `--device-user <id-usuario>` cuando el runner lo admita.
+  Evalúa `--no-uninstall` cuando corresponda y el runner lo admita. La
+  protección principal es el aislamiento del entorno de prueba.
+- No desinstales MeloPego ni borres datos de aplicaciones o bases de datos del
+  entorno principal sin autorización explícita. Antes de ejecutar un comando
+  ADB potencialmente destructivo, verifica su alcance: dispositivo, perfil y
+  paquete o ruta afectados.
