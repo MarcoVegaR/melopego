@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../addresses/data/address_cards_store.dart';
 import '../../cards/data/bank_cards_store.dart';
+import '../../records/data/additional_cards_store.dart';
 import '../../records/domain/saved_record.dart';
 import '../../records/presentation/saved_records_content.dart';
 
@@ -11,16 +12,19 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.bankCards,
     required this.addressCards,
+    required this.additionalCards,
   });
 
   final BankCardsStore bankCards;
   final AddressCardsStore addressCards;
+  final AdditionalCardsStore additionalCards;
 
   @override
   Widget build(BuildContext context) {
     return SavedRecordsContent(
       bankCards: bankCards,
       addressCards: addressCards,
+      additionalCards: additionalCards,
       builder: (cards) =>
           cards.isEmpty ? _buildEmpty(context) : _HomeWithCards(cards: cards),
     );

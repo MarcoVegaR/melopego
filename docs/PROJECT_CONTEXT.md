@@ -87,19 +87,19 @@ información reciente; aún no se ha definido su entrega. En comprobantes, la
 búsqueda se apoya en los datos registrados, como concepto, fecha, categoría,
 monto, destinatario y referencia, cuando estén disponibles.
 
-### Plantillas propuestas
+### Plantillas disponibles y reservadas
 
-Son un inventario de campos para discutir; no constituyen un modelo de base de
-datos ni un contrato de formularios.
+Los campos de las tarjetas disponibles se detallan abajo. El inventario de
+Comprobante y Categoría sigue sujeto a revisión en sus fases.
 
 | Plantilla | Campos propuestos |
 | --- | --- |
 | Datos bancarios | Plantilla disponible. Véanse los campos y reglas abajo. |
-| Otros medios de pago | Título, medio (p. ej., Zelle o PayPal), correo/teléfono/identificador, titular, información adicional y categoría opcional. |
+| Otros medios de pago | Plantilla disponible. Zelle, Binance Pay, PayPal u Otro, cada uno con sus campos de recepción. |
 | Dirección | Plantilla disponible. Dirección escrita o enlace, con alias, referencia y datos de contacto opcionales. |
-| Facturación | Título, nombre o razón social, RIF o identificación, dirección fiscal, teléfono, correo y categoría opcional. |
-| Texto libre | Título, contenido y categoría opcional. |
-| Comprobante | Imagen, concepto o título, fecha sugerida y editable; categoría, monto, destinatario, referencia y observaciones opcionales; moneda si hay monto; fecha de creación automática. |
+| Datos de facturación | Plantilla disponible. Nombre o razón social y documento, con datos de contacto y alias opcionales. |
+| Texto libre | Plantilla disponible. Contenido y alias opcional. |
+| Comprobante | Reservada para la Fase 11. Imagen, concepto o título, fecha sugerida y editable; categoría, monto, destinatario, referencia y observaciones opcionales; moneda si hay monto; fecha de creación automática. |
 | Categoría | Nombre; icono y color como propuestas opcionales. |
 
 El registro de un comprobante debe ser rápido. El concepto ayuda a localizarlo
@@ -162,6 +162,73 @@ acciones completas generan texto en el orden **Dirección**, **Referencia**,
 alias. **Abrir ubicación** entrega el enlace a una aplicación externa por
 acción explícita. MeloPego no consulta el enlace ni verifica su destino.
 
+### Datos de facturación
+
+Se exige nombre o razón social, tipo de documento y número. Los tipos son
+**Cédula de identidad**, **RIF**, **Pasaporte** y **Otro documento**. Una
+cédula admite números con prefijo `V` o `E` opcional; el RIF requiere letra y
+dígitos. Se conservan ceros iniciales; pasaporte y otro conservan las letras,
+números y signos que sean parte del documento. El RIF se guarda como texto con
+su prefijo, independientemente de que coincida con el de una cédula.
+
+Dirección fiscal multilínea, teléfono flexible como en Dirección, correo
+electrónico con comprobación sintáctica y alias son opcionales. Sin alias,
+el título es el nombre. Copiar o compartir un documento usa el valor completo
+con prefijo cuando corresponde. El texto completo etiqueta cada dato,
+omite campos vacíos y no contiene el alias:
+
+```text
+Nombre o razón social: Empresa de Ejemplo, C.A.
+RIF: J-000000000
+Dirección fiscal: Av. principal, edificio Norte, Caracas.
+Teléfono: 02120000000
+Correo: facturacion@example.com
+```
+
+La [Providencia del SENIAT SNAT/2026/00080, Gaceta Oficial 43.435 (copia de la publicación)](https://www.asocav.org/index.php/centro-de-documentacion/gacetas-oficiales?download=63%3Agaceta-oficial-n-43-435-12-08-2026-reforma-integral-de-la-normativa-del-rif-y-derogacion-de-la-regulacion-de-homologacion-de-proveedores-de-sistemas-informaticos-de-facturacion&start=20)
+distingue el RIF como identificación fiscal y remite sus especificaciones a los
+medios electrónicos del SENIAT. El acceso directo al formulario público de
+consulta devolvió 403 durante la revisión. MeloPego no comprueba longitud o
+dígito de control, no consulta el registro y no emite facturas.
+
+### Texto libre
+
+El contenido es obligatorio y se rechaza si contiene solo espacios o saltos.
+Se guarda tal como se introduce, incluidos espacios exteriores, saltos de
+línea, acentos, enlaces y emojis. El alias es opcional; sin él se usa una
+versión breve de la primera línea significativa. Copiar y Compartir usan
+solo el contenido, sin etiquetas ni alias, desde Detalle y los listados.
+
+### Otros medios de pago
+
+Cada tarjeta corresponde a un medio. Alias y titular son opcionales; se
+permiten varias tarjetas del mismo medio. Sin alias se usa el medio y el
+titular o un identificador abreviado. Durante la edición, cambiar de medio
+requiere confirmar el descarte de los identificadores anteriores cuando existen.
+
+| Medio | Campos y validación local |
+| --- | --- |
+| Zelle | Correo asociado o móvil de EE. UU., o ambos. El móvil admite diez dígitos o `+1` seguido de diez dígitos; se guarda con `+1`. El formato no confirma el país, la clase de línea ni su asociación a Zelle. |
+| Binance Pay | Binance ID (UID), correo asociado o teléfono asociado; se admite más de uno. El UID se guarda como texto de dígitos, sin límite de longitud impuesto. |
+| PayPal | Correo asociado, teléfono asociado o enlace PayPal.Me; se admite más de uno. El enlace debe ser HTTPS, con host exacto `paypal.me` y usuario alfanumérico; se conservan parámetros válidos y se abre externamente solo por acción del usuario. |
+| Otro | Nombre del servicio e información para recibir el pago, en texto multilínea. El formulario indica qué datos no deben incluirse. |
+
+Se reutilizan la comprobación de correo y el teléfono flexible donde aplica.
+Las acciones individuales usan solo el valor seleccionado. El texto completo
+empieza por `Medio de pago: …`, incluye titular e identificadores registrados
+y omite alias y campos vacíos. En Otro, el valor multilínea va debajo de
+`Datos de pago:`. MeloPego no verifica cuentas, ejecuta transacciones ni
+emplea APIs financieras; no pide credenciales, PIN, códigos ni claves.
+
+Fuentes: [Zelle: correo o móvil de EE. UU. asociado](https://www.zelle.com/faq/how-can-i-use-zelle),
+[Zelle: datos de recepción sin números de cuenta](https://www.zelle.com/faq/disbursements),
+[Binance: datos para recibir mediante Binance Pay](https://www.binance.com/en/support/faq/detail/c92c2a2daf5a457cb1adc08c4ad8315c),
+[retirada gradual de Pay ID](https://www.binance.com/en/support/announcement/detail/30b04a8d8c7b4d51a974c6ba094f2f92),
+[dónde encontrar el UID](https://www.binance.com/en-GB/support/faq/how-to-find-my-user-id-buid-on-binance-com-e23f61cafb5a4307bfb32506bd39f89d),
+[ejemplos oficiales de UID numérico](https://developers.binance.com/docs/pay/rest-api/Get-Pay-Trade-History),
+[PayPal.Me](https://www.paypal.com/us/cshelp/article/paypalme-frequently-asked-questions-help432)
+y [correo o móvil como destinatario en PayPal](https://www.paypal.com/us/digital-wallet/send-receive-money).
+
 ### Conservación de comprobantes
 
 Una captura bancaria existente entra por la galería, igual que cualquier otra
@@ -184,17 +251,18 @@ La navegación inferior tiene **Inicio**, **Tarjetas**, **Comprobantes** y
 **Ajustes**. Inicio muestra **Mis registros** con las tarjetas ordenadas de la
 más nueva a la más antigua por fecha de creación. Los empates se resuelven por
 tipo y, dentro de cada tipo, por ID descendente. Editar no cambia el orden.
-Cada tarjeta abre su detalle y ofrece **Copiar todo** y **Compartir todo**. La vista muestra
-información para identificar el registro, sin exponer documento, teléfono ni
-cuenta. **Nuevo registro** abre el selector existente; sin tarjetas, se conserva
+Cada tarjeta abre su detalle y ofrece acciones rápidas de copia y envío. La
+vista omite documentos, teléfonos y números de cuenta de las tarjetas
+estructuradas; el fragmento de Texto libre proviene del contenido registrado.
+**Nuevo registro** abre el selector existente; sin tarjetas, se conserva
 el estado vacío con **Crear primer registro**. La lectura inicial muestra un
 indicador mientras está pendiente y ofrece reintentar si falla.
 
 El selector tiene seis plantillas,
 en este orden: Datos bancarios, Otros medios de pago, Dirección, Datos de
-facturación, Texto libre y Comprobante. Datos bancarios y Dirección están
-disponibles; las otras cuatro se muestran como «Próximamente». Inicio y
-Tarjetas combinan ambos tipos en la misma lista; la identidad incluye el
+facturación, Texto libre y Comprobante. Las primeras cinco están disponibles.
+Comprobante se muestra como «Próximamente». Inicio y
+Tarjetas combinan los cinco tipos en la misma lista; la identidad incluye el
 tipo y el ID. El listado de tarjetas ofrece
 consulta de detalle, edición y eliminación. Favoritos y búsqueda general
 quedan para una fase posterior.

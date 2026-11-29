@@ -6,7 +6,12 @@ import '../../addresses/domain/address_card.dart';
 import '../../cards/data/bank_cards_store.dart';
 import '../../cards/domain/bank_card.dart';
 import '../../cards/presentation/bank_card_list_item.dart';
+import '../../payments/domain/payment_card.dart';
+import '../../texts/domain/text_card.dart';
+import '../data/additional_cards_store.dart';
+import '../domain/additional_card.dart';
 import '../domain/saved_record.dart';
+import 'additional_card_screen.dart';
 import 'record_list_tile.dart';
 
 class SavedRecordsContent extends StatelessWidget {
@@ -14,11 +19,13 @@ class SavedRecordsContent extends StatelessWidget {
     super.key,
     required this.bankCards,
     required this.addressCards,
+    required this.additionalCards,
     required this.builder,
   });
 
   final BankCardsStore bankCards;
   final AddressCardsStore addressCards;
+  final AdditionalCardsStore additionalCards;
   final Widget Function(List<SavedRecord>) builder;
 
   @override
@@ -28,28 +35,43 @@ class SavedRecordsContent extends StatelessWidget {
     builder: (context, banks) => RecordsRead<AddressCard>(
       listenable: addressCards,
       read: () => addressCards.cards,
-      builder: (context, addresses) {
-        final bankError = readFinished(banks) && banks.hasError;
-        final addressError = readFinished(addresses) && addresses.hasError;
-        if (bankError || addressError) {
-          return RecordReadFailure(
-            retry: () {
-              if (bankError) bankCards.refresh();
-              if (addressError) addressCards.refresh();
-            },
-          );
-        }
-        if (banks.data case final bankData?) {
-          if (addresses.data case final addressData?) {
-            if (bankData.isNotEmpty ||
-                addressData.isNotEmpty ||
-                (readFinished(banks) && readFinished(addresses))) {
-              return builder(SavedRecord.combine(bankData, addressData));
+      builder: (context, addresses) => RecordsRead<AdditionalCard>(
+        listenable: additionalCards,
+        read: () => additionalCards.cards,
+        builder: (context, additional) {
+          final bankError = readFinished(banks) && banks.hasError;
+          final addressError = readFinished(addresses) && addresses.hasError;
+          final additionalError =
+              readFinished(additional) && additional.hasError;
+          if (bankError || addressError || additionalError) {
+            return RecordReadFailure(
+              retry: () {
+                if (bankError) bankCards.refresh();
+                if (addressError) addressCards.refresh();
+                if (additionalError) additionalCards.refresh();
+              },
+            );
+          }
+          if ((banks.data, addresses.data, additional.data) case (
+            final bankData?,
+            final addressData?,
+            final additionalData?,
+          )) {
+            final records = SavedRecord.combine(
+              bankData,
+              addressData,
+              additionalData,
+            );
+            if (records.isNotEmpty ||
+                (readFinished(banks) &&
+                    readFinished(addresses) &&
+                    readFinished(additional))) {
+              return builder(records);
             }
           }
-        }
-        return const Center(child: CircularProgressIndicator());
-      },
+          return const Center(child: CircularProgressIndicator());
+        },
+      ),
     ),
   );
 }
@@ -78,6 +100,25 @@ class SavedRecordTile extends StatelessWidget {
       ),
       fullText: () => card.formattedText,
       onTap: onTap,
+    ),
+    SavedAdditional(:final card) => RecordListTile(
+      icon: additionalCardIcon(card),
+      title: card.title,
+      subtitle: Text(
+        switch (card) {
+          PaymentCard(:final methodName, :final holder) =>
+            holder != null && card.alias != null
+                ? '$methodName · $holder'
+                : methodName,
+          TextCard(:final preview) => 'Texto libre · $preview',
+          _ => card.kind.label,
+        },
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      fullText: () => card.formattedText,
+      onTap: onTap,
+      isFreeText: card is TextCard,
     ),
   };
 }

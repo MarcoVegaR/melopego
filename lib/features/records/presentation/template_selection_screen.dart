@@ -10,9 +10,9 @@ enum _RecordTemplate {
   ),
   otherPayments(
     'Otros medios de pago',
-    'Zelle, PayPal y otros servicios.',
+    'Zelle, Binance Pay, PayPal y otros servicios.',
     Icons.account_balance_wallet_outlined,
-    route: null,
+    route: '/records/new/payment',
   ),
   address(
     'Dirección',
@@ -24,13 +24,13 @@ enum _RecordTemplate {
     'Datos de facturación',
     'Información personal o comercial.',
     Icons.description_outlined,
-    route: null,
+    route: '/records/new/billing',
   ),
   freeText(
     'Texto libre',
     'Textos, enlaces e información frecuente.',
     Icons.notes_outlined,
-    route: null,
+    route: '/records/new/text',
   ),
   receipt(
     'Comprobante',

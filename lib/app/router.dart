@@ -4,14 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import '../features/addresses/data/address_cards_store.dart';
 import '../features/addresses/presentation/address_card_form.dart';
 import '../features/addresses/presentation/address_card_screen.dart';
+import '../features/billing/presentation/billing_card_form.dart';
 import '../features/cards/data/bank_cards_store.dart';
 import '../features/cards/presentation/bank_card_form.dart';
 import '../features/cards/presentation/bank_card_screen.dart';
 import '../features/cards/presentation/cards_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/payments/presentation/payment_card_form.dart';
 import '../features/receipts/presentation/receipts_screen.dart';
+import '../features/records/data/additional_cards_store.dart';
+import '../features/records/domain/additional_card.dart';
+import '../features/records/presentation/additional_card_screen.dart';
 import '../features/records/presentation/template_selection_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/texts/presentation/text_card_form.dart';
 
 const _destinations = [
   (path: '/', label: 'Inicio', title: 'MeloPego', icon: Icons.home_outlined),
@@ -38,6 +44,7 @@ const _destinations = [
 GoRouter createRouter(
   BankCardsStore bankCards,
   AddressCardsStore addressCards,
+  AdditionalCardsStore additionalCards,
 ) {
   final rootNavigatorKey = GlobalKey<NavigatorState>();
   return GoRouter(
@@ -97,6 +104,7 @@ GoRouter createRouter(
               child: HomeScreen(
                 bankCards: bankCards,
                 addressCards: addressCards,
+                additionalCards: additionalCards,
               ),
             ),
             // Inicio queda debajo del destino activo para el botón Atrás.
@@ -127,6 +135,29 @@ GoRouter createRouter(
                           state.uri.queryParameters['return'] == 'selector',
                     ),
                   ),
+                  for (final kind in AdditionalCardKind.values)
+                    GoRoute(
+                      path: kind.template,
+                      parentNavigatorKey: rootNavigatorKey,
+                      builder: (context, state) {
+                        final returnToSelector =
+                            state.uri.queryParameters['return'] == 'selector';
+                        return switch (kind) {
+                          AdditionalCardKind.billing => BillingCardForm(
+                            store: additionalCards,
+                            returnToSelector: returnToSelector,
+                          ),
+                          AdditionalCardKind.text => TextCardForm(
+                            store: additionalCards,
+                            returnToSelector: returnToSelector,
+                          ),
+                          AdditionalCardKind.payment => PaymentCardForm(
+                            store: additionalCards,
+                            returnToSelector: returnToSelector,
+                          ),
+                        };
+                      },
+                    ),
                 ],
               ),
               GoRoute(
@@ -136,6 +167,7 @@ GoRouter createRouter(
                   child: CardsScreen(
                     bankCards: bankCards,
                     addressCards: addressCards,
+                    additionalCards: additionalCards,
                   ),
                 ),
               ),
@@ -179,6 +211,28 @@ GoRouter createRouter(
                   ),
                 ],
               ),
+              for (final kind in AdditionalCardKind.values)
+                GoRoute(
+                  path: '${kind.path.substring(1)}/:id',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (context, state) => AdditionalCardScreen(
+                    store: additionalCards,
+                    kind: kind,
+                    id: int.tryParse(state.pathParameters['id']!),
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: 'edit',
+                      parentNavigatorKey: rootNavigatorKey,
+                      builder: (context, state) => AdditionalCardScreen(
+                        store: additionalCards,
+                        kind: kind,
+                        id: int.tryParse(state.pathParameters['id']!),
+                        editing: true,
+                      ),
+                    ),
+                  ],
+                ),
               GoRoute(
                 path: 'receipts',
                 pageBuilder: (context, state) => NoTransitionPage(

@@ -6,6 +6,7 @@ import 'package:melopego/app/app.dart';
 import 'package:melopego/core/database/app_database.dart';
 import 'package:melopego/features/addresses/data/address_cards_store.dart';
 import 'package:melopego/features/cards/data/bank_cards_store.dart';
+import 'package:melopego/features/records/data/additional_cards_store.dart';
 import 'package:sqflite/sqflite.dart';
 
 Future<void> _pumpApp(
@@ -17,8 +18,16 @@ Future<void> _pumpApp(
     openDatabase: () => openAppDatabase(path: path),
   );
   addTearDown(addresses.dispose);
+  final additional = AdditionalCardsStore(
+    openDatabase: () => openAppDatabase(path: path),
+  );
+  addTearDown(additional.dispose);
   await tester.pumpWidget(
-    MeloPegoApp(bankCards: banks, addressCards: addresses),
+    MeloPegoApp(
+      bankCards: banks,
+      addressCards: addresses,
+      additionalCards: additional,
+    ),
   );
 }
 
@@ -40,6 +49,18 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+Future<void> _openVisible(WidgetTester tester, String title) async {
+  final item = find.text(title);
+  if (item.evaluate().isEmpty) {
+    final scrollable = find.byType(Scrollable).first;
+    final position = tester.state<ScrollableState>(scrollable).position;
+    position.jumpTo(position.minScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(item, 250, scrollable: scrollable);
+  }
+  await _tap(tester, item);
 }
 
 Future<void> _waitForText(WidgetTester tester, String text) async {
@@ -144,7 +165,7 @@ void main() {
 
     final reopened = await openAppDatabase(path: path);
     try {
-      expect(await reopened.getVersion(), 3);
+      expect(await reopened.getVersion(), 4);
       expect(await reopened.query('bank_cards'), isEmpty);
       expect(await reopened.query('address_cards'), isEmpty);
       expect(await reopened.query('probe'), [
@@ -351,12 +372,20 @@ void main() {
       );
       addTearDown(banks.dispose);
       addTearDown(addresses.dispose);
+      final additional = AdditionalCardsStore(
+        openDatabase: () => openAppDatabase(path: path),
+      );
+      addTearDown(additional.dispose);
       await tester.pumpWidget(
-        MeloPegoApp(bankCards: banks, addressCards: addresses),
+        MeloPegoApp(
+          bankCards: banks,
+          addressCards: addresses,
+          additionalCards: additional,
+        ),
       );
       await _waitForText(tester, 'Banco legado ficticio');
       final db = await openAppDatabase(path: path);
-      expect(await db.getVersion(), 3);
+      expect(await db.getVersion(), 4);
       expect((await db.query('bank_cards')).single, original);
 
       await _tap(tester, find.text('Nuevo registro'));
@@ -425,6 +454,236 @@ void main() {
       expect(await reopenedDb.query('address_cards'), isEmpty);
       expect((await reopenedDb.query('bank_cards')).single, original);
       await reopened.delete(legacyId);
+      await _waitForText(tester, 'Crear primer registro');
+    },
+  );
+
+  testWidgets(
+    'SQLite v4 conserva v3 y persiste el CRUD de las cinco plantillas',
+    (tester) async {
+      final path = _testDatabase();
+      Future<Database> open() => openAppDatabase(path: path);
+      final legacy = await openDatabase(
+        path,
+        version: 3,
+        onCreate: (db, _) async {
+          await db.execute('''
+        CREATE TABLE bank_cards (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          bank_code TEXT NOT NULL, document_type TEXT NOT NULL,
+          document_number TEXT NOT NULL, phone TEXT, account_number TEXT,
+          account_type TEXT, holder TEXT, alias TEXT,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+          CHECK (phone IS NOT NULL OR account_number IS NOT NULL),
+          CHECK (account_type IS NULL OR account_number IS NOT NULL)
+        )
+      ''');
+          await db.execute('''
+        CREATE TABLE address_cards (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, alias TEXT, address TEXT,
+          reference TEXT, location_url TEXT, contact_name TEXT, contact_phone TEXT,
+          created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+          CHECK (address IS NOT NULL OR location_url IS NOT NULL)
+        )
+      ''');
+        },
+      );
+      final oldStamp = {
+        'created_at': 1600000000000,
+        'updated_at': 1600000000010,
+      };
+      await legacy.insert('bank_cards', {
+        ...oldStamp,
+        'alias': 'Banco v3 ficticio',
+        'bank_code': '0134',
+        'document_type': 'V',
+        'document_number': '00123456',
+        'phone': '04120000000',
+      });
+      await legacy.insert('address_cards', {
+        ...oldStamp,
+        'alias': 'Dirección v3 ficticia',
+        'address': 'Calle de prueba\nPiso 2',
+        'location_url': 'https://maps.example.test/?q=qa%2B1',
+        'contact_phone': '02120000000',
+      });
+      final oldBanks = await legacy.query('bank_cards');
+      final oldAddresses = await legacy.query('address_cards');
+      await legacy.close();
+
+      final banks = BankCardsStore(openDatabase: open);
+      addTearDown(banks.dispose);
+      await _pumpApp(tester, path, banks);
+      await _waitForText(tester, 'Dirección v3 ficticia');
+      final db = await open();
+      expect(await db.getVersion(), 4);
+      expect(await db.query('bank_cards'), oldBanks);
+      expect(await db.query('address_cards'), oldAddresses);
+      const addedTables = ['billing_cards', 'text_cards', 'payment_cards'];
+      for (final table in addedTables) {
+        expect(await db.query(table), isEmpty);
+      }
+
+      Future<void> create(String template) async {
+        await _tap(tester, find.text('Nuevo registro'));
+        await _openVisible(tester, template);
+      }
+
+      Future<void> closeDetail(String title) async {
+        await _waitForText(tester, title);
+        await _tap(tester, find.byType(BackButton));
+      }
+
+      await create('Datos de facturación');
+      await _enter(tester, 'Nombre o razón social', 'Empresa ficticia, C.A.');
+      await _enter(tester, 'Alias (opcional)', 'Facturación ficticia');
+      await _tap(tester, find.text('Tipo de documento'));
+      await _tap(tester, find.text('RIF').last);
+      await _enter(tester, 'Número de documento', 'j-000000001');
+      await _tap(tester, find.text('Guardar datos de facturación'));
+      await _waitForText(tester, 'Facturación ficticia');
+      await _tap(tester, find.byTooltip('Copiar rif'));
+      expect(
+        (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+        'J-000000001',
+      );
+      await closeDetail('Facturación ficticia');
+
+      const note = '  Horario de prueba\n\n  Lunes a viernes.  ';
+      await create('Texto libre');
+      await _enter(tester, 'Alias o título (opcional)', 'Texto ficticio');
+      await _enter(tester, 'Contenido', note);
+      await _tap(tester, find.text('Guardar texto'));
+      await _waitForText(tester, 'Texto ficticio');
+      await _tap(tester, find.text('Copiar'));
+      expect((await Clipboard.getData(Clipboard.kTextPlain))?.text, note);
+      await closeDetail('Texto ficticio');
+
+      const payments = [
+        (
+          method: 'Zelle',
+          alias: 'QA Zelle',
+          inputs: {'Móvil estadounidense': '(202) 555-0100'},
+        ),
+        (
+          method: 'Binance Pay',
+          alias: 'QA Binance',
+          inputs: {'Binance ID (UID)': '00000123'},
+        ),
+        (
+          method: 'PayPal',
+          alias: 'QA PayPal',
+          inputs: {
+            'Enlace PayPal.Me': 'https://paypal.me/usuarioEjemplo?ref=qa',
+          },
+        ),
+        (
+          method: 'Otro',
+          alias: 'QA Otro',
+          inputs: {
+            'Nombre del medio de pago': 'Plataforma ficticia',
+            'Información para recibir el pago':
+                'Usuario: ejemplo\nCorreo: qa@example.com',
+          },
+        ),
+      ];
+      for (final payment in payments) {
+        await create('Otros medios de pago');
+        await _tap(tester, find.text('Seleccionar medio de pago'));
+        await _tap(tester, find.text(payment.method));
+        for (final field in payment.inputs.entries) {
+          await _enter(tester, field.key, field.value);
+        }
+        await _enter(tester, 'Alias (opcional)', payment.alias);
+        await _tap(tester, find.text('Guardar medio de pago'));
+        await closeDetail(payment.alias);
+      }
+
+      final paymentRows = await db.query('payment_cards', orderBy: 'id');
+      expect(paymentRows.map((row) => row['payment_method']), [
+        'zelle',
+        'binance',
+        'paypal',
+        'other',
+      ]);
+      expect(paymentRows[0]['phone'], '+12025550100');
+      expect(paymentRows[1]['binance_uid'], '00000123');
+      expect(paymentRows[2]['payment_url'], payments[2].inputs.values.single);
+      expect(paymentRows[3]['custom_details'], payments[3].inputs.values.last);
+      final before = [
+        (await db.query('billing_cards')).single,
+        (await db.query('text_cards')).single,
+        ...paymentRows,
+      ];
+      const titles = [
+        'Facturación ficticia',
+        'Texto ficticio',
+        'QA Zelle',
+        'QA Binance',
+        'QA PayPal',
+        'QA Otro',
+      ];
+      for (final (index, title) in titles.indexed) {
+        await _openVisible(tester, title);
+        await _tap(tester, find.byTooltip('Acciones del registro'));
+        await _tap(tester, find.text('Editar'));
+        await _enter(
+          tester,
+          index == 1 ? 'Alias o título (opcional)' : 'Alias (opcional)',
+          '$title editado',
+        );
+        final save = switch (index) {
+          0 => 'Guardar datos de facturación',
+          1 => 'Guardar texto',
+          _ => 'Guardar medio de pago',
+        };
+        await _tap(tester, find.text(save));
+        await closeDetail('$title editado');
+      }
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await db.close();
+      final reopenedBanks = BankCardsStore(openDatabase: open);
+      addTearDown(reopenedBanks.dispose);
+      await _pumpApp(tester, path, reopenedBanks);
+      await _waitForText(tester, 'QA Otro editado');
+      final reopened = await open();
+      final after = [
+        (await reopened.query('billing_cards')).single,
+        (await reopened.query('text_cards')).single,
+        ...await reopened.query('payment_cards', orderBy: 'id'),
+      ];
+      expect(after[1]['content'], note);
+      for (final (index, row) in after.indexed) {
+        expect(row['id'], before[index]['id']);
+        expect(row['created_at'], before[index]['created_at']);
+        expect(
+          row['updated_at'] as int,
+          greaterThan(before[index]['updated_at'] as int),
+        );
+      }
+      expect(after.take(3).map((row) => row['id']), [1, 1, 1]);
+      for (final title in titles) {
+        await _openVisible(tester, '$title editado');
+        await _tap(tester, find.byTooltip('Acciones del registro'));
+        await _tap(tester, find.text('Eliminar'));
+        expect(find.text('¿Eliminar este registro?'), findsOneWidget);
+        await _tap(tester, find.text('Eliminar').last);
+        await _waitForText(tester, 'Nuevo registro');
+        expect(find.text('$title editado'), findsNothing);
+      }
+      for (final table in addedTables) {
+        expect(await reopened.query(table), isEmpty);
+      }
+      expect(await reopened.query('bank_cards'), oldBanks);
+      expect(await reopened.query('address_cards'), oldAddresses);
+      await _openVisible(tester, 'Dirección v3 ficticia');
+      await _tap(tester, find.byTooltip('Acciones de dirección'));
+      await _tap(tester, find.text('Eliminar dirección'));
+      await _tap(tester, find.text('Eliminar'));
+      await _waitForText(tester, 'Banco v3 ficticio');
+      await reopenedBanks.delete(1);
       await _waitForText(tester, 'Crear primer registro');
     },
   );

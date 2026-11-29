@@ -8,12 +8,16 @@ lib/
   app/                            Aplicación, rutas y tema
   core/
     database/                     Apertura y versión del esquema SQLite
-  widgets/                      Estado vacío y acciones de texto compartidas
+    validation/                   Validaciones de contacto compartidas
+    widgets/                      Estado vacío y acciones de texto compartidas
   features/
     home/presentation/
     addresses/{data,domain,presentation}/
     cards/{data,domain,presentation}/
-    records/{domain,presentation}/
+    billing/{domain,presentation}/
+    texts/{domain,presentation}/
+    payments/{domain,presentation}/
+    records/{data,domain,presentation}/
     receipts/presentation/
     settings/presentation/
 test/                             Widget tests
@@ -27,7 +31,9 @@ funcionalidad necesite persistencia propia, puede incorporar su acceso a datos
 dentro de su carpeta y usar la apertura compartida. Datos bancarios agrupa el
 catálogo y reglas en `domain`, consultas en `data` y pantallas en `presentation`.
 `BankCardsStore` y `AddressCardsStore` usan `ChangeNotifier`, se pasan al router
-y actualizan su lista tras cada escritura. `SavedRecordsContent` combina las
+y actualizan su lista tras cada escritura. `AdditionalCardsStore` aplica el
+mismo patrón a las tres tablas nuevas, con mapeo explícito de columnas y
+modelos separados para sus reglas y formatos. `SavedRecordsContent` combina las
 lecturas para Inicio y Tarjetas, distingue fallas de un listado vacío y ofrece
 reintento. `SavedRecord` conserva el tipo y el ID como identidad combinada.
 El formulario mantiene su estado local. La pestaña activa se deriva de la ruta.
@@ -54,8 +60,8 @@ sistema puede salir de la app. La ruta desconocida ofrece volver al inicio.
 `/records/new` es hija de Inicio y se presenta en el navegador raíz, por
 encima de la barra inferior. Atrás cierra el selector y restaura Inicio.
 La lista de plantillas es estática; cada opción solo estará habilitada cuando
-tenga una ruta real. Datos bancarios y Dirección están habilitadas; las otras
-cuatro siguen pendientes. Inicio y Tarjetas abren el mismo selector.
+tenga una ruta real. Las cinco plantillas de texto están habilitadas;
+Comprobante queda pendiente. Inicio y Tarjetas abren el mismo selector.
 
 `/records/new/bank-details` abre el formulario; `/cards/:id` presenta el
 detalle y `/cards/:id/edit` reutiliza el formulario precargado. Tras guardar
@@ -63,12 +69,17 @@ se muestra el detalle. Atrás y la eliminación vuelven al listado de origen;
 un enlace directo al detalle tiene Inicio debajo. El formulario confirma el
 descarte si hay cambios sin guardar. Dirección usa `/records/new/address`,
 `/addresses/:id` y `/addresses/:id/edit`, con el mismo comportamiento de regreso.
+Las nuevas rutas de creación son `/records/new/billing`, `/records/new/text`
+y `/records/new/payment`; los detalles usan `/billing/:id`, `/texts/:id` y
+`/payments/:id` y sus respectivas rutas hijas `/edit`.
 
-Inicio y Tarjetas esperan ambas lecturas antes de indicar que no hay registros.
+Inicio y Tarjetas esperan las lecturas antes de indicar que no hay registros.
 Si no hay datos de ninguno de los tipos, Inicio conserva el diseño
 y el botón **Crear primer registro**. Con datos, muestra **Mis registros**
-y el botón flotante **Nuevo registro**. Ambos tipos reutilizan `RecordListTile`
-y `RecordFieldTile` para las acciones rápidas y por campo. El listado se ordena
+y el botón flotante **Nuevo registro**. Las tarjetas reutilizan `RecordListTile`
+para acciones rápidas y `RecordFieldTile` para acciones por campo cuando aplica.
+Los formularios nuevos reutilizan el flujo de guardado y descarte; cada plantilla
+controla sus propios campos y validaciones. El listado se ordena
 por fecha de creación descendente, después por tipo y luego por ID descendente.
 Editar conserva la posición.
 
@@ -77,8 +88,9 @@ copiar y compartir junto a cada valor, y **Copiar todo** / **Compartir todo**.
 Editar y eliminar están en el menú de la tarjeta. El listado ofrece acciones
 rápidas para copiar o compartir todo. Cada plantilla tiene su propio formateador
 para ambas acciones completas. Comparten el portapapeles de Flutter y
-`ACTION_SEND` por `MethodChannel`. Dirección delega **Abrir ubicación** con
-`ACTION_VIEW` en ese mismo canal, sin permisos ni dependencias nuevos. El
+`ACTION_SEND` por `MethodChannel`. Texto libre usa solo **Copiar** y
+**Compartir**, con el contenido exacto. Dirección y PayPal.Me abren el enlace
+por `ACTION_VIEW` en el mismo canal, sin permisos ni dependencias nuevos. El
 formato bancario aún requiere prueba en apps reales:
 véase [la matriz de compatibilidad](BANK_CLIPBOARD_COMPATIBILITY.md).
 
@@ -100,10 +112,11 @@ de letra lo requieren. El selector usa filas Material con iconos y estado
 
 `openAppDatabase()` abre `melopego.db` en el directorio privado que resuelve
 `sqflite`. La apertura es diferida: solo se llama cuando una funcionalidad
-requiere datos. El esquema está en versión **3**: la instalación nueva aplica
-las migraciones acumulativas; al actualizar de v2 a v3 se crea solo
-`address_cards`, sin borrar ni reescribir `bank_cards`. Las tablas separadas
-mantienen las restricciones y campos específicos de cada plantilla.
+requiere datos. El esquema está en versión **4**: la instalación nueva aplica
+las migraciones acumulativas; v3 añadió `address_cards` y v4 añade
+`billing_cards`, `text_cards` y `payment_cards` en una sola actualización
+transaccional, sin borrar ni reescribir `bank_cards` ni `address_cards`.
+Las tablas separadas mantienen las restricciones y campos de cada plantilla.
 `sqflite` conserva una única conexión por ruta mientras está abierta (su
 comportamiento por defecto); no se añade un gestor de conexiones.
 
@@ -120,6 +133,14 @@ dirección escrita, referencia, enlace y datos de contacto son columnas de
 texto nullable; un `CHECK` exige dirección o enlace. Guardar usa parámetros
 de SQLite y conserva la fecha de creación al editar. Los teléfonos se guardan
 como texto para conservar prefijos y ceros.
+
+`billing_cards` guarda el tipo y número de documento por separado, además del
+nombre, alias y datos de contacto. `text_cards` guarda alias y contenido
+literal. `payment_cards` guarda el medio, titular, alias e identificadores
+compatibles; usa columnas de texto nullable para opciones no aplicables y
+restricciones SQLite para impedir combinaciones ajenas al medio. El alta fija
+la fecha de creación y la edición actualiza solo los valores y fecha de
+modificación. El ID se interpreta junto con el tipo de registro.
 
 ## Android, pruebas y CI
 
@@ -155,7 +176,15 @@ añade pruebas de reglas de entrada, formato, orden e identidad de la lista
 mixta, navegación, acciones y edición. La integración migra una base v2,
 copia una dirección, reabre SQLite y verifica que eliminar la dirección
 no altera el registro bancario con el mismo ID. El selector nativo y la
-apertura externa se revisan manualmente. Los comandos están
+apertura externa se revisan manualmente. Para el menú nativo se verifica el
+texto de la vista previa y se cancela sin elegir destinatario; para PayPal.Me
+se comprueba que Android abre otra aplicación, sin completar transacciones.
+La Fase 08 añade pruebas de reglas de
+facturación, texto y pagos; de cuatro formularios dinámicos, cambio de medio,
+acciones y cinco tipos; y de migración v3 → v4 comparando las filas de ambos
+tipos existentes, CRUD, copia real y reapertura SQLite. La revisión visual usa
+391 × 848 dp como referencia y prueba también 320 × 560 dp con texto al 150 %.
+Los comandos están
 en el [README](../README.md).
 
 El workflow [`ci.yml`](../.github/workflows/ci.yml) usa Ubuntu 24.04 y el

@@ -1,7 +1,9 @@
-String? optionalAddressText(String? input) {
-  final text = input?.trim();
-  return text == null || text.isEmpty ? null : text;
-}
+import '../../../core/validation/contact_validation.dart';
+
+export '../../../core/validation/contact_validation.dart'
+    show normalizeContactPhone, validateContactPhone;
+
+String? optionalAddressText(String? input) => optionalText(input);
 
 String? validateAddressLocation(String? address, String? link) {
   final text = optionalAddressText(link);
@@ -40,15 +42,4 @@ bool isWebLocation(String text) {
     );
   }
   return host.length <= 253 && parts.every(label.hasMatch);
-}
-
-String normalizeContactPhone(String input) =>
-    input.trim().replaceAll(RegExp(r'[\s()-]'), '');
-
-String? validateContactPhone(String? input) {
-  final text = optionalAddressText(input);
-  if (text == null) return null;
-  return RegExp(r'^\+?[0-9]+$').hasMatch(normalizeContactPhone(text))
-      ? null
-      : 'Introduce un número de teléfono válido.';
 }

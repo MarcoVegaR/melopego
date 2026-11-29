@@ -7,9 +7,46 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melopego/app/app.dart';
 import 'package:melopego/features/addresses/data/address_cards_store.dart';
 import 'package:melopego/features/addresses/domain/address_card.dart';
+import 'package:melopego/features/billing/domain/billing_card.dart';
 import 'package:melopego/features/cards/data/bank_cards_store.dart';
 import 'package:melopego/features/cards/domain/bank_card.dart';
 import 'package:melopego/features/cards/presentation/bank_card_list_item.dart';
+import 'package:melopego/features/payments/domain/payment_card.dart';
+import 'package:melopego/features/records/data/additional_cards_store.dart';
+import 'package:melopego/features/records/domain/additional_card.dart';
+import 'package:melopego/features/texts/domain/text_card.dart';
+
+class _MemoryAdditionalCards extends AdditionalCardsStore {
+  final _items = <(AdditionalCardKind, int), AdditionalCard>{};
+
+  @override
+  Future<List<AdditionalCard>> get cards async => _items.values.toList();
+
+  @override
+  Future<int> save(AdditionalCard card) async {
+    final ids = _items.keys
+        .where((key) => key.$1 == card.kind)
+        .map((key) => key.$2);
+    final id =
+        card.id ?? (ids.isEmpty ? 1 : ids.reduce((a, b) => a > b ? a : b) + 1);
+    final now = DateTime.now();
+    final key = (card.kind, id);
+    _items[key] = AdditionalCardsStore.cardFromRow(card.kind, {
+      ...AdditionalCardsStore.cardColumns(card),
+      'id': id,
+      'created_at': (_items[key]?.createdAt ?? now).millisecondsSinceEpoch,
+      'updated_at': now.millisecondsSinceEpoch,
+    });
+    notifyListeners();
+    return id;
+  }
+
+  @override
+  Future<void> delete(AdditionalCardKind kind, int id) async {
+    _items.remove((kind, id));
+    notifyListeners();
+  }
+}
 
 class _MemoryBankCards extends BankCardsStore {
   final _items = <BankCard>[];
@@ -101,13 +138,20 @@ class _MemoryAddresses extends AddressCardsStore {
 Future<_MemoryBankCards> _pumpApp(
   WidgetTester tester, {
   _MemoryAddresses? addresses,
+  _MemoryAdditionalCards? additional,
 }) async {
   final store = _MemoryBankCards();
   addTearDown(store.dispose);
   final addressStore = addresses ?? _MemoryAddresses();
   addTearDown(addressStore.dispose);
+  final additionalStore = additional ?? _MemoryAdditionalCards();
+  addTearDown(additionalStore.dispose);
   await tester.pumpWidget(
-    MeloPegoApp(bankCards: store, addressCards: addressStore),
+    MeloPegoApp(
+      bankCards: store,
+      addressCards: addressStore,
+      additionalCards: additionalStore,
+    ),
   );
   await tester.pumpAndSettle();
   return store;
@@ -218,7 +262,7 @@ void main() {
   });
 
   testWidgets(
-    'El selector habilita Datos bancarios y Dirección y permite volver',
+    'El selector habilita cinco plantillas y deja Comprobante pendiente',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(420, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -229,8 +273,8 @@ void main() {
       expect(find.text('Nuevo registro'), findsOneWidget);
       expect(find.text('¿Qué deseas guardar?'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
-      expect(find.textContaining('Próximamente'), findsNWidgets(4));
-      expect(find.textContaining('Disponible'), findsNWidgets(2));
+      expect(find.textContaining('Próximamente'), findsOneWidget);
+      expect(find.textContaining('Disponible'), findsNWidgets(5));
       expect(find.text('Datos bancarios'), findsOneWidget);
       expect(find.text('Pago Móvil'), findsNothing);
       expect(find.text('Cuenta bancaria'), findsNothing);
@@ -241,10 +285,7 @@ void main() {
       expect(
         tester.widgetList<ListTile>(find.byType(ListTile)).map((tile) {
           final label = (tile.title! as Text).data;
-          expect(
-            tile.enabled,
-            label == 'Datos bancarios' || label == 'Dirección',
-          );
+          expect(tile.enabled, label != 'Comprobante');
           return label;
         }),
         [
@@ -390,8 +431,14 @@ void main() {
     addTearDown(store.dispose);
     final addresses = _MemoryAddresses();
     addTearDown(addresses.dispose);
+    final additional = _MemoryAdditionalCards();
+    addTearDown(additional.dispose);
     await tester.pumpWidget(
-      MeloPegoApp(bankCards: store, addressCards: addresses),
+      MeloPegoApp(
+        bankCards: store,
+        addressCards: addresses,
+        additionalCards: additional,
+      ),
     );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Crear primer registro'), findsNothing);
@@ -733,6 +780,278 @@ void main() {
     );
     expect(await addresses.cards, isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Facturación valida, comparte el RIF completo y regresa a Tarjetas',
+    (tester) async {
+      final store = _MemoryAdditionalCards();
+      await _pumpApp(tester, additional: store);
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const channel = MethodChannel('melopego/sharing');
+      final shared = <String>[];
+      final copied = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'showsClipboardPreview') return true;
+        shared.add(call.arguments as String);
+        return null;
+      });
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+      await _tap(tester, find.text('Tarjetas'));
+      await _tap(tester, find.text('Nueva tarjeta'));
+      await _tap(tester, find.text('Datos de facturación'));
+      await _tap(tester, find.text('Guardar datos de facturación'));
+      expect(find.text('Introduce el nombre o razón social.'), findsOneWidget);
+      expect(find.text('Selecciona un tipo de documento.'), findsOneWidget);
+      await _enter(tester, 'Nombre o razón social', 'Empresa Ficticia, C.A.');
+      await _tap(tester, find.text('Tipo de documento'));
+      await _tap(tester, find.text('RIF').last);
+      await _enter(tester, 'Número de documento', 'v-000123');
+      await _enter(tester, 'Correo electrónico (opcional)', 'incorrecto');
+      await _tap(tester, find.text('Guardar datos de facturación'));
+      expect(
+        find.text('Introduce un correo electrónico válido.'),
+        findsOneWidget,
+      );
+      expect(await store.cards, isEmpty);
+      await _enter(tester, 'Correo electrónico (opcional)', '');
+      await _tap(tester, find.text('Guardar datos de facturación'));
+      await _tap(tester, find.byTooltip('Copiar rif'));
+      await _tap(tester, find.byTooltip('Compartir rif'));
+      await _tap(tester, find.text('Copiar todo'));
+      await _tap(tester, find.text('Compartir todo'));
+      const full =
+          'Nombre o razón social: Empresa Ficticia, C.A.\nRIF: V-000123';
+      expect(copied, ['V-000123', full]);
+      expect(shared, copied);
+      expect(find.byTooltip('Compartir correo'), findsNothing);
+      await _tap(tester, find.byType(BackButton));
+      expect(find.text('Nueva tarjeta'), findsOneWidget);
+      expect(find.text('Empresa Ficticia, C.A.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Texto libre pega y comparte exactamente el contenido, sin acciones redundantes',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 560));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final store = _MemoryAdditionalCards();
+      await _pumpApp(tester, additional: store);
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const channel = MethodChannel('melopego/sharing');
+      final shared = <String>[];
+      final copied = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'showsClipboardPreview') return true;
+        shared.add(call.arguments as String);
+        return null;
+      });
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+      await _tap(tester, find.text('Crear primer registro'));
+      await _tap(tester, find.text('Texto libre'));
+      await _enter(tester, 'Contenido', ' \n ');
+      await _tap(tester, find.text('Guardar texto'));
+      expect(find.text('Introduce el contenido.'), findsOneWidget);
+      const content = '  Horario 🧑🏽‍💻\n\n  Lunes a viernes.  ';
+      await _enter(tester, 'Contenido', content);
+      await _tap(tester, find.text('Guardar texto'));
+      expect(find.text('Horario 🧑🏽‍💻'), findsOneWidget);
+      expect(find.text(content), findsOneWidget);
+      expect(find.text('Copiar todo'), findsNothing);
+      expect(find.text('Compartir todo'), findsNothing);
+      await _tap(tester, find.text('Copiar'));
+      await _tap(tester, find.text('Compartir'));
+      expect(copied, [content]);
+      expect(shared, [content]);
+      await _tap(tester, find.byTooltip('Acciones del registro'));
+      await _tap(tester, find.text('Editar'));
+      await _enter(tester, 'Alias o título (opcional)', 'Horario editado');
+      await _tap(tester, find.text('Guardar texto'));
+      expect(find.text('Horario editado'), findsOneWidget);
+      expect((await store.cards).single.formattedText, content);
+      await _tap(tester, find.byTooltip('Acciones del registro'));
+      await _tap(tester, find.text('Eliminar'));
+      await _tap(tester, find.text('Cancelar'));
+      expect(find.text('Horario editado'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Acciones del registro'));
+      await _tap(tester, find.text('Eliminar'));
+      await _tap(tester, find.text('Eliminar').last);
+      expect(find.text('Crear primer registro'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Editar un medio confirma el descarte y PayPal abre el enlace explícitamente',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 560));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final store = _MemoryAdditionalCards();
+      await _pumpApp(tester, additional: store);
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const channel = MethodChannel('melopego/sharing');
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await store.save(
+        const PaymentCard(
+          method: PaymentMethod.binance,
+          alias: 'Pagos ficticios',
+          holder: 'Persona ficticia',
+          binanceUid: '000001',
+          email: 'anterior@example.com',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Pagos ficticios'));
+      await _tap(tester, find.byTooltip('Acciones del registro'));
+      await _tap(tester, find.text('Editar'));
+      expect(_field('Binance ID (UID)'), findsOneWidget);
+      expect(_field('Enlace PayPal.Me'), findsNothing);
+      await _tap(tester, find.text('Binance Pay'));
+      await _tap(tester, find.text('PayPal'));
+      await _tap(tester, find.text('Cancelar'));
+      expect(_field('Binance ID (UID)'), findsOneWidget);
+      await _tap(tester, find.text('Binance Pay'));
+      await _tap(tester, find.text('PayPal'));
+      await _tap(tester, find.text('Cambiar medio'));
+      expect(_field('Binance ID (UID)'), findsNothing);
+      expect(_field('Enlace PayPal.Me'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(_field('Correo electrónico asociado'))
+            .controller!
+            .text,
+        isEmpty,
+      );
+      await _tap(tester, find.text('Guardar medio de pago'));
+      expect(find.text('Falta un identificador.'), findsOneWidget);
+      await _enter(
+        tester,
+        'Enlace PayPal.Me',
+        'https://paypal.me.example.test/usuario',
+      );
+      await _tap(tester, find.text('Guardar medio de pago'));
+      expect(
+        find.text('Introduce un enlace HTTPS de paypal.me con un usuario.'),
+        findsOneWidget,
+      );
+      const url = 'https://paypal.me/usuarioEjemplo?ref=qa%2B2';
+      await _enter(tester, 'Enlace PayPal.Me', url);
+      await _tap(tester, find.text('Guardar medio de pago'));
+      final card = (await store.cards).single as PaymentCard;
+      expect(card.id, 1);
+      expect(card.method, PaymentMethod.paypal);
+      expect(card.alias, 'Pagos ficticios');
+      expect(card.holder, 'Persona ficticia');
+      expect(card.binanceUid, isNull);
+      expect(card.email, isNull);
+      expect(calls, isEmpty);
+      await _tap(tester, find.text('Abrir enlace PayPal.Me'));
+      await _tap(tester, find.byTooltip('Compartir enlace'));
+      await _tap(tester, find.text('Compartir todo'));
+      expect(calls.map((call) => (call.method, call.arguments)), [
+        ('openLocation', url),
+        ('shareText', url),
+        (
+          'shareText',
+          'Medio de pago: PayPal\nTitular: Persona ficticia\nEnlace: $url',
+        ),
+      ]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Inicio y Tarjetas enlazan los cinco tipos con el mismo ID', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(391, 848));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final addresses = _MemoryAddresses();
+    final additional = _MemoryAdditionalCards();
+    final banks = await _pumpApp(
+      tester,
+      addresses: addresses,
+      additional: additional,
+    );
+    await banks.save(
+      const BankCard(
+        alias: 'Banco de prueba',
+        bankCode: '0134',
+        documentType: DocumentType.venezuelan,
+        documentNumber: '00123456',
+        phone: '04120000000',
+      ),
+    );
+    await addresses.save(
+      const AddressCard(
+        alias: 'Dirección de prueba',
+        address: 'Calle ficticia',
+      ),
+    );
+    await additional.save(
+      const BillingCard(
+        alias: 'Factura de prueba',
+        name: 'Empresa ficticia',
+        documentKind: BillingDocumentKind.rif,
+        documentNumber: 'J-000000001',
+      ),
+    );
+    await additional.save(
+      const TextCard(alias: 'Texto de prueba', content: 'Ejemplo ficticio'),
+    );
+    await additional.save(
+      const PaymentCard(
+        method: PaymentMethod.zelle,
+        alias: 'Pago de prueba',
+        email: 'pago@example.com',
+      ),
+    );
+    await tester.pumpAndSettle();
+    const destinations = {
+      'Pago de prueba': 'Otros medios de pago',
+      'Texto de prueba': 'Texto libre',
+      'Factura de prueba': 'Datos de facturación',
+      'Banco de prueba': 'Datos bancarios',
+      'Dirección de prueba': 'Dirección',
+    };
+    for (final tab in ['Inicio', 'Tarjetas']) {
+      if (tab == 'Tarjetas') await _tap(tester, find.text('Tarjetas'));
+      for (final entry in destinations.entries) {
+        final scrollable = find.byType(Scrollable).first;
+        tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await _tap(tester, find.text(entry.key));
+        expect(find.widgetWithText(AppBar, entry.value), findsOneWidget);
+        await _tap(tester, find.byType(BackButton));
+      }
+    }
   });
 
   testWidgets(

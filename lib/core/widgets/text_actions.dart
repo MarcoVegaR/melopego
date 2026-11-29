@@ -35,13 +35,17 @@ Future<void> shareRecordText(BuildContext context, String text) async {
   }
 }
 
-Future<void> openLocation(BuildContext context, String url) async {
+Future<void> openLocation(
+  BuildContext context,
+  String url, {
+  String errorMessage = 'No se pudo abrir la ubicación.',
+}) async {
   try {
     await _channel.invokeMethod<void>('openLocation', url);
   } on PlatformException {
-    if (context.mounted) _feedback(context, 'No se pudo abrir la ubicación.');
+    if (context.mounted) _feedback(context, errorMessage);
   } on MissingPluginException {
-    if (context.mounted) _feedback(context, 'No se pudo abrir la ubicación.');
+    if (context.mounted) _feedback(context, errorMessage);
   }
 }
 

@@ -1,7 +1,8 @@
 import '../../addresses/domain/address_card.dart';
 import '../../cards/domain/bank_card.dart';
+import 'additional_card.dart';
 
-enum RecordKind { bank, address }
+enum RecordKind { bank, address, billing, text, payment }
 
 sealed class SavedRecord {
   const SavedRecord(this.kind, this.id, this.createdAt);
@@ -11,15 +12,23 @@ sealed class SavedRecord {
   final DateTime? createdAt;
 
   (RecordKind, int) get identity => (kind, id);
-  String get path => '${kind == RecordKind.bank ? '/cards' : '/addresses'}/$id';
+  String get path => switch (kind) {
+    RecordKind.bank => '/cards/$id',
+    RecordKind.address => '/addresses/$id',
+    RecordKind.billing => AdditionalCardKind.billing.detailPath(id),
+    RecordKind.text => AdditionalCardKind.text.detailPath(id),
+    RecordKind.payment => AdditionalCardKind.payment.detailPath(id),
+  };
 
   static List<SavedRecord> combine(
     List<BankCard> banks,
-    List<AddressCard> addresses,
-  ) =>
+    List<AddressCard> addresses, [
+    List<AdditionalCard> additional = const [],
+  ]) =>
       [
         for (final bank in banks) SavedBank(bank),
         for (final address in addresses) SavedAddress(address),
+        for (final card in additional) SavedAdditional(card),
       ]..sort((a, b) {
         final creation = (b.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(
           a.createdAt?.millisecondsSinceEpoch ?? 0,
@@ -38,4 +47,19 @@ final class SavedBank extends SavedRecord {
 final class SavedAddress extends SavedRecord {
   SavedAddress(this.card) : super(RecordKind.address, card.id!, card.createdAt);
   final AddressCard card;
+}
+
+final class SavedAdditional extends SavedRecord {
+  SavedAdditional(this.card)
+    : super(
+        switch (card.kind) {
+          AdditionalCardKind.billing => RecordKind.billing,
+          AdditionalCardKind.text => RecordKind.text,
+          AdditionalCardKind.payment => RecordKind.payment,
+        },
+        card.id!,
+        card.createdAt,
+      );
+
+  final AdditionalCard card;
 }

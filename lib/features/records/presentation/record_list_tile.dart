@@ -10,6 +10,7 @@ class RecordListTile extends StatelessWidget {
     required this.subtitle,
     required this.fullText,
     required this.onTap,
+    this.isFreeText = false,
   });
 
   final IconData icon;
@@ -17,6 +18,7 @@ class RecordListTile extends StatelessWidget {
   final Widget subtitle;
   final String Function() fullText;
   final VoidCallback onTap;
+  final bool isFreeText;
 
   @override
   Widget build(BuildContext context) {
@@ -35,12 +37,12 @@ class RecordListTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 IconButton(
-                  tooltip: 'Copiar todo',
+                  tooltip: isFreeText ? 'Copiar' : 'Copiar todo',
                   icon: const Icon(Icons.content_copy_outlined),
                   onPressed: () => copyRecordText(context, fullText()),
                 ),
                 IconButton(
-                  tooltip: 'Compartir todo',
+                  tooltip: isFreeText ? 'Compartir' : 'Compartir todo',
                   icon: const Icon(Icons.share_outlined),
                   onPressed: () => shareRecordText(context, fullText()),
                 ),
