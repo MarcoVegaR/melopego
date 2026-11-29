@@ -17,6 +17,12 @@ Puedes abrir una tarjeta, copiar sus datos, compartirlos con el menú nativo
 de Android o pulsar **Nuevo registro** para crear otra. Desde el detalle
 también puedes copiar o compartir campos individuales. Las categorías y
 favoritos quedan dentro de MeloPego.
+
+En **Inicio** y **Tarjetas**, usa **Buscar registros** para encontrar datos
+por nombre, categoría, documento, teléfono, identificador o contenido. Puedes
+combinar la búsqueda con los filtros de plantilla, categoría y favoritos.
+Cada pantalla conserva sus criterios durante la sesión. La búsqueda funciona
+sin conexión y las consultas no se guardan.
 Texto libre copia y comparte exactamente el contenido guardado. MeloPego abre
 en otra aplicación los enlaces de ubicación y PayPal.Me solo cuando pulsas
 la acción correspondiente. Las tarjetas de pago guardan datos de recepción.

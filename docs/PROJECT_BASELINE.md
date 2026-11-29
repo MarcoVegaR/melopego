@@ -43,6 +43,16 @@ El formulario mantiene su estado local. La pestaña activa se deriva de la ruta.
 de tarjetas afectados. Una consulta agrupada sobre las cinco tablas obtiene
 los conteos; la lectura se reutiliza hasta que cambia una categoría o un registro.
 
+La búsqueda de Fase 10 usa los modelos completos que ya carga
+`SavedRecordsContent`. `findSavedRecords` filtra la lista en memoria y conserva
+el orden y la identidad compuesta de `SavedRecord`. No consulta SQLite por
+pulsación ni modifica el esquema v5. Los nombres vienen de la lectura
+compartida de categorías. `MeloPegoApp` posee dos estados de consulta
+temporales con `TextEditingController` y `ValueNotifier`; la navegación
+conserva los criterios sin persistirlos. `SearchableRecords` comparte la
+interfaz entre Inicio y Tarjetas, reutiliza `SavedRecordTile` y conserva la
+creación diferida de filas. La hoja modal mantiene un borrador local.
+
 ## Dependencias
 
 | Dependencia | Motivo |
@@ -208,8 +218,35 @@ tipos existentes, CRUD, copia real y reapertura SQLite. La revisión visual usa
 La Fase 09 comprueba la migración desde v4 en las cinco tablas, la integridad
 referencial y el borrado sin pérdida de registros. También cubre selección,
 persistencia, conteos, favoritos y el portapapeles sin metadatos.
+La Fase 10 cubre normalización, intersección, orden e identidad en pruebas
+unitarias; filtros, navegación y actualizaciones reactivas en widget tests;
+y SQLite, portapapeles real y reinicio de criterios en Android.
 Los comandos están
 en el [README](../README.md).
+
+### Medición de búsqueda (Fase 10)
+
+Android 16 (API 36), `emulator-5554` x86_64, perfil CI `11`, APK debug,
+Flutter 3.50.1, anfitrión Intel Core i5-8400T.
+Datos ficticios aislados con las cinco plantillas, categorías, favoritos,
+identificadores y notas largas. Medianas en milisegundos: nueve cálculos de
+coincidencias con la lista ya cargada y cinco cambios de texto con bombeo
+de un frame en el runner. La segunda columna de tiempo incluye la automatización
+de entrada y el procesamiento visual de Flutter; no mide la latencia física
+del teclado o de la pantalla.
+
+| Registros | Cálculo de coincidencias | Cambio de texto + frame |
+| ---: | ---: | ---: |
+| 10 | 0,86 ms | 115,77 ms |
+| 100 | 8,85 ms | 134,99 ms |
+| 500 | 29,01 ms | 117,75 ms |
+| 1.000 | 54,42 ms | 139,81 ms |
+
+El cálculo a 1.000 registros quedó por debajo del objetivo orientativo de
+100 ms. El flujo también comprueba ausencia de coincidencias, combinación de
+filtros y desplazamiento. Los tiempos se informan sin umbrales en CI.
+
+## Integración continua
 
 El workflow [`ci.yml`](../.github/workflows/ci.yml) usa Ubuntu 24.04 y el
 mismo Flutter estable que el entorno local. CI usa JDK 21 Temurin en lugar del

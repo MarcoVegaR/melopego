@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../addresses/data/address_cards_store.dart';
 import '../../cards/data/bank_cards_store.dart';
 import '../../records/data/additional_cards_store.dart';
-import '../../records/domain/saved_record.dart';
 import '../../records/presentation/saved_records_content.dart';
+import '../../records/presentation/searchable_records.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -13,11 +13,13 @@ class HomeScreen extends StatelessWidget {
     required this.bankCards,
     required this.addressCards,
     required this.additionalCards,
+    required this.search,
   });
 
   final BankCardsStore bankCards;
   final AddressCardsStore addressCards;
   final AdditionalCardsStore additionalCards;
+  final RecordSearchState search;
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +27,11 @@ class HomeScreen extends StatelessWidget {
       bankCards: bankCards,
       addressCards: addressCards,
       additionalCards: additionalCards,
-      builder: (cards) =>
-          cards.isEmpty ? _buildEmpty(context) : _HomeWithCards(cards: cards),
+      builder: (cards) => SearchableRecords(
+        records: cards,
+        search: search,
+        empty: _buildEmpty(context),
+      ),
     );
   }
 
@@ -74,54 +79,6 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HomeWithCards extends StatelessWidget {
-  const _HomeWithCards({required this.cards});
-
-  final List<SavedRecord> cards;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final favorites = cards.where((card) => card.isFavorite).toList();
-    final otherCards = cards.where((card) => !card.isFavorite).toList();
-    final items = <Object>[
-      if (favorites.isNotEmpty) ...['Favoritos', ...favorites],
-      if (otherCards.isNotEmpty) ...['Mis registros', ...otherCards],
-    ];
-    return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/records/new'),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: theme.colorScheme.onPrimary,
-        icon: const Icon(Icons.add),
-        label: const Text('Nuevo registro'),
-      ),
-      body: SafeArea(
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-          itemCount: items.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            final item = items[index];
-            if (item is String) {
-              return Semantics(
-                header: true,
-                child: Text(item, style: theme.textTheme.headlineSmall),
-              );
-            }
-            final card = item as SavedRecord;
-            return SavedRecordTile(
-              key: ValueKey(card.identity),
-              record: card,
-              onTap: () => context.go(card.path),
-            );
-          },
         ),
       ),
     );

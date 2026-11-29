@@ -16,6 +16,7 @@ import '../features/receipts/presentation/receipts_screen.dart';
 import '../features/records/data/additional_cards_store.dart';
 import '../features/records/domain/additional_card.dart';
 import '../features/records/presentation/additional_card_screen.dart';
+import '../features/records/presentation/searchable_records.dart';
 import '../features/records/presentation/template_selection_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/texts/presentation/text_card_form.dart';
@@ -45,8 +46,10 @@ const _destinations = [
 GoRouter createRouter(
   BankCardsStore bankCards,
   AddressCardsStore addressCards,
-  AdditionalCardsStore additionalCards,
-) {
+  AdditionalCardsStore additionalCards, {
+  required RecordSearchState homeSearch,
+  required RecordSearchState cardsSearch,
+}) {
   final rootNavigatorKey = GlobalKey<NavigatorState>();
   return GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -103,6 +106,7 @@ GoRouter createRouter(
             pageBuilder: (context, state) => NoTransitionPage(
               key: state.pageKey,
               child: HomeScreen(
+                search: homeSearch,
                 bankCards: bankCards,
                 addressCards: addressCards,
                 additionalCards: additionalCards,
@@ -166,6 +170,7 @@ GoRouter createRouter(
                 pageBuilder: (context, state) => NoTransitionPage(
                   key: state.pageKey,
                   child: CardsScreen(
+                    search: cardsSearch,
                     bankCards: bankCards,
                     addressCards: addressCards,
                     additionalCards: additionalCards,

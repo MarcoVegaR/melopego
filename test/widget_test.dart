@@ -268,13 +268,17 @@ Finder _field(String label) => find.byWidgetPredicate(
   (widget) => widget is TextField && widget.decoration?.labelText == label,
 );
 
+Finder get _verticalScroll => find
+    .byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable &&
+          axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
+    )
+    .first;
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(
-      finder,
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(finder, 150, scrollable: _verticalScroll);
   }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -285,11 +289,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 Future<void> _enter(WidgetTester tester, String label, String value) async {
   final field = _field(label);
   if (field.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(
-      field,
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(field, 150, scrollable: _verticalScroll);
   }
   await tester.ensureVisible(field);
   await tester.enterText(field, value);
@@ -311,6 +311,184 @@ Future<void> _fillRequired(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'Búsqueda y filtros combinados conservan su estado por pantalla',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(391, 848));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final cards = _MemoryAdditionalCards();
+      final organization = _MemoryOrganization(cards);
+      addTearDown(organization.dispose);
+      final work = await organization.saveCategory('Trabajo');
+      final note = await cards.save(
+        const TextCard(
+          alias: 'Nota de oficina',
+          content: 'José\nPárrafo de prueba',
+        ),
+        category: (id: work),
+      );
+      await cards.save(
+        const PaymentCard(
+          alias: 'Pago de oficina',
+          method: PaymentMethod.zelle,
+          email: 'pago@example.com',
+        ),
+      );
+      await organization.setFavorite(RecordKind.text, note, true);
+      await _pumpApp(tester, additional: cards, organization: organization);
+
+      Future<void> filters([String tooltip = 'Filtros']) =>
+          _tap(tester, find.byTooltip(tooltip));
+      Future<void> option(String old, String next) async {
+        await _tap(tester, find.text(old).last);
+        await _tap(tester, find.text(next).last);
+      }
+
+      await _enter(tester, 'Buscar registros', 'oficina');
+      expect(find.text('2 resultados'), findsOneWidget);
+      expect(find.text('Favoritos'), findsNothing);
+      await filters();
+      await option('Todas', 'Texto libre');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('2 resultados'), findsOneWidget);
+      await filters();
+      await option('Todas', 'Texto libre');
+      await option('Todas las categorías', 'Trabajo');
+      await _tap(tester, find.text('Solo favoritos'));
+      await _tap(tester, find.text('Aplicar filtros'));
+      expect(find.byTooltip('Filtros (3 activos)'), findsOneWidget);
+      expect(find.text('1 resultado'), findsOneWidget);
+      await _tap(tester, find.text('Nuevo registro'));
+      await _tap(tester, find.text('Texto libre'));
+      expect(find.text('Sin categoría'), findsOneWidget);
+      await _enter(tester, 'Contenido', 'Borrador ficticio');
+      await _tap(tester, find.text('Guardar texto'));
+      await _tap(tester, find.byType(BackButton));
+      expect(find.byTooltip('Filtros (3 activos)'), findsOneWidget);
+      expect(find.text('1 resultado'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Limpiar búsqueda'));
+      expect(find.byTooltip('Filtros (3 activos)'), findsOneWidget);
+      await _enter(tester, 'Buscar registros', 'jose trabajo');
+      expect(find.text('1 resultado'), findsOneWidget);
+      organization.failRead = true;
+      organization.refresh();
+      await tester.pumpAndSettle();
+      expect(find.text('No encontramos registros'), findsNothing);
+      organization.failRead = false;
+      await _tap(
+        tester,
+        find.text('No se cargaron las categorías. Reintentar'),
+      );
+      expect(find.text('1 resultado'), findsOneWidget);
+      await _tap(tester, find.text('Nota de oficina'));
+      await _tap(tester, find.byType(BackButton));
+      expect(
+        tester.widget<TextField>(_field('Buscar registros')).controller!.text,
+        'jose trabajo',
+      );
+      await _tap(tester, find.text('Tarjetas'));
+      expect(
+        tester.widget<TextField>(_field('Buscar registros')).controller!.text,
+        isEmpty,
+      );
+      await filters();
+      await option('Todas las categorías', 'Sin categoría');
+      await _tap(tester, find.text('Aplicar filtros'));
+      expect(find.text('Pago de oficina'), findsOneWidget);
+      expect(find.text('Nota de oficina'), findsNothing);
+      await _tap(tester, find.text('Inicio'));
+      expect(find.byTooltip('Filtros (3 activos)'), findsOneWidget);
+      await organization.saveCategory('Equipo', id: work);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Quitar filtro: Equipo'), findsOneWidget);
+      expect(find.text('No encontramos registros'), findsOneWidget);
+      await _enter(tester, 'Buscar registros', 'jose equipo');
+      expect(find.text('1 resultado'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Quitar de favoritos'));
+      expect(find.text('0 resultados'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Quitar filtro: Solo favoritos'));
+      expect(find.text('1 resultado'), findsOneWidget);
+      await organization.deleteCategory(work);
+      cards.refresh();
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Filtros (1 activo)'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(_field('Buscar registros')).controller!.text,
+        'jose equipo',
+      );
+      await filters('Filtros (1 activo)');
+      await _tap(tester, find.text('Limpiar filtros'));
+      await _tap(tester, find.text('Aplicar filtros'));
+      expect(find.text('No encontramos registros'), findsOneWidget);
+      await _tap(tester, find.text('Limpiar búsqueda y filtros'));
+      expect(find.text('Mis registros'), findsOneWidget);
+      await _tap(tester, find.text('Tarjetas'));
+      expect(find.byTooltip('Quitar filtro: Sin categoría'), findsOneWidget);
+      await _enter(tester, 'Buscar registros', 'pago');
+      await _tap(tester, find.text('Pago de oficina'));
+      await _tap(tester, find.byTooltip('Acciones del registro'));
+      await _tap(tester, find.text('Eliminar'));
+      await _tap(tester, find.text('Eliminar'));
+      expect(find.text('No encontramos registros'), findsOneWidget);
+      expect(find.byTooltip('Quitar filtro: Sin categoría'), findsOneWidget);
+      final remaining = await cards.cards;
+      expect(remaining.map((card) => card.id), contains(note));
+      expect(
+        remaining
+            .whereType<TextCard>()
+            .singleWhere((card) => card.content == 'Borrador ficticio')
+            .isFavorite,
+        isFalse,
+      );
+    },
+  );
+
+  testWidgets('Los controles de búsqueda y filtros caben con texto ampliado', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 560));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final cards = _MemoryAdditionalCards();
+    final organization = _MemoryOrganization(cards);
+    addTearDown(organization.dispose);
+    final category = await organization.saveCategory(
+      'Una categoría con un nombre largo de prueba',
+    );
+    await cards.save(
+      const TextCard(content: 'Texto de prueba'),
+      category: (id: category),
+    );
+    await _pumpApp(tester, additional: cards, organization: organization);
+    await _enter(tester, 'Buscar registros', 'prueba');
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 220 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.text('1 resultado'), findsOneWidget);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    await _tap(tester, find.byTooltip('Filtros'));
+    await _tap(tester, find.text('Todas las categorías').last);
+    await _tap(
+      tester,
+      find.text('Una categoría con un nombre largo de prueba').last,
+    );
+    await _tap(tester, find.text('Aplicar filtros'));
+    expect(
+      find.byTooltip(
+        'Quitar filtro: Una categoría con un nombre largo de prueba',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Favoritos mueven el registro en Inicio sin abrirlo ni cambiar Tarjetas',
     (tester) async {
@@ -811,6 +989,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.textContaining('Registro ficticio 1 con'),
       250,
+      scrollable: _verticalScroll,
     );
     final last = find.ancestor(
       of: find.textContaining('Registro ficticio 1 con'),
@@ -821,9 +1000,7 @@ void main() {
       matching: find.byTooltip('Compartir todo'),
     );
     final add = find.byType(FloatingActionButton);
-    final position = tester
-        .state<ScrollableState>(find.byType(Scrollable))
-        .position;
+    final position = tester.state<ScrollableState>(_verticalScroll).position;
     position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(
@@ -1375,7 +1552,7 @@ void main() {
     for (final tab in ['Inicio', 'Tarjetas']) {
       if (tab == 'Tarjetas') await _tap(tester, find.text('Tarjetas'));
       for (final entry in destinations.entries) {
-        final scrollable = find.byType(Scrollable).first;
+        final scrollable = _verticalScroll;
         tester.state<ScrollableState>(scrollable).position.jumpTo(0);
         await tester.pumpAndSettle();
         await _tap(tester, find.text(entry.key));

@@ -9,6 +9,8 @@ import 'package:melopego/features/cards/data/bank_cards_store.dart';
 import 'package:melopego/features/cards/domain/bank_card_text.dart';
 import 'package:melopego/features/categories/data/organization_store.dart';
 import 'package:melopego/features/records/data/additional_cards_store.dart';
+import 'package:melopego/features/records/domain/record_search.dart';
+import 'package:melopego/features/records/domain/saved_record.dart';
 import 'package:melopego/features/records/presentation/saved_records_content.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -72,10 +74,18 @@ Future<void> _openVisible(WidgetTester tester, String title) async {
   await _tap(tester, find.text(title));
 }
 
+Finder get _verticalScroll => find
+    .byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable &&
+          axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
+    )
+    .first;
+
 Future<void> _showVisible(WidgetTester tester, String title) async {
   final item = find.text(title);
   if (item.evaluate().isEmpty) {
-    final scrollable = find.byType(Scrollable).first;
+    final scrollable = _verticalScroll;
     final position = tester.state<ScrollableState>(scrollable).position;
     position.jumpTo(position.minScrollExtent);
     await tester.pumpAndSettle();
@@ -133,8 +143,260 @@ Future<void> _createCard(
   await _waitForText(tester, alias);
 }
 
+// Uses the same isolated v5 database as the app, with only fictitious values.
+Future<void> _seedSearch(Database db, int count, int category) async {
+  final batch = db.batch();
+  for (var i = 0; i < count; i++) {
+    final code = i.toString().padLeft(6, '0');
+    final (table, alias, fields) = switch (i % 5) {
+      0 => (
+        'bank_cards',
+        'Banco de muestra',
+        {
+          'bank_code': '0134',
+          'document_type': 'V',
+          'document_number': '77$code',
+          'phone': '04120$code',
+          'holder': 'José ficticio',
+        },
+      ),
+      1 => (
+        'address_cards',
+        'Dirección de muestra',
+        {
+          'address': 'Avenida de prueba\nEdificio Norte $code',
+          'reference': 'Panadería',
+        },
+      ),
+      2 => (
+        'billing_cards',
+        'Facturación de muestra',
+        {
+          'name': 'Empresa de ejemplo',
+          'document_kind': 'rif',
+          'document_number': 'J-80$code',
+        },
+      ),
+      3 => (
+        'text_cards',
+        'Nota de muestra',
+        {
+          'content':
+              '${'Primer párrafo ficticio. ' * 48}\n\nÚltimo párrafo con luciérnaga $code ☀️',
+        },
+      ),
+      _ => (
+        'payment_cards',
+        'Binance de muestra',
+        {
+          'payment_method': 'binance',
+          'binance_uid': '009$code',
+          'email': 'pagos$code@example.test',
+        },
+      ),
+    };
+    batch.insert(table, {
+      ...fields,
+      'alias': count == 5 ? alias : '$alias $code',
+      'created_at': 1700000000000 - i,
+      'updated_at': 1700000000000 - i,
+      'category_id': i % 2 == 0 ? category : null,
+      'is_favorite': i % 2 == 0 ? 1 : 0,
+    });
+  }
+  await batch.commit(noResult: true);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Búsqueda offline y filtros en los listados de Android', (
+    tester,
+  ) async {
+    final path = _testDatabase();
+    Future<Database> open() => openAppDatabase(path: path);
+    final db = await open();
+    final organization = OrganizationStore(openDatabase: open);
+    final work = await organization.saveCategory('Trabajo');
+    await organization.saveCategory('Personal');
+    await _seedSearch(db, 5, work);
+    addTearDown(organization.dispose);
+
+    Future<void> launch() async {
+      final banks = BankCardsStore(openDatabase: open);
+      addTearDown(banks.dispose);
+      await _pumpApp(tester, path, banks);
+    }
+
+    await launch();
+    await _waitForText(tester, 'Favoritos');
+    for (final (query, result) in [
+      ('banco de muestra', 'Banco de muestra'),
+      ('banesco', 'Banco de muestra'),
+      ('V77000000', 'Banco de muestra'),
+      ('0412-0000000', 'Banco de muestra'),
+      ('pagos000004@', 'Binance de muestra'),
+      ('009000004', 'Binance de muestra'),
+      ('ultimo luciernaga', 'Nota de muestra'),
+      ('jose banesco trabajo', 'Banco de muestra'),
+    ]) {
+      await _enter(tester, 'Buscar registros', query);
+      await _waitForText(tester, '1 resultado');
+      await _waitForText(tester, result);
+    }
+
+    Future<void> choose(String current, String value) async {
+      await _tap(tester, find.text(current).last);
+      await _tap(tester, find.text(value).last);
+    }
+
+    await _tap(tester, find.byTooltip('Filtros'));
+    await choose('Todas', 'Datos bancarios');
+    await choose('Todas las categorías', 'Trabajo');
+    await _tap(tester, find.text('Solo favoritos'));
+    await _tap(tester, find.text('Aplicar filtros'));
+    await _waitForText(tester, '1 resultado');
+    await _openVisible(tester, 'Banco de muestra');
+    await _tap(tester, find.text('Copiar todo'));
+    expect(
+      (await Clipboard.getData(Clipboard.kTextPlain))?.text,
+      'Banco: Banesco (0134)\nCédula: V-77000000\nTeléfono: 04120000000\nTitular: José ficticio',
+    );
+    await _tap(tester, find.byType(BackButton));
+    expect(find.byTooltip('Filtros (3 activos)'), findsOneWidget);
+    await _openVisible(tester, 'Banco de muestra');
+    await _tap(tester, find.byTooltip('Acciones de tarjeta'));
+    await _tap(tester, find.text('Editar tarjeta'));
+    await _enter(tester, 'Nombre del titular (opcional)', 'Ana ficticia');
+    await _tap(tester, find.text('Guardar tarjeta'));
+    await _waitFor(tester, find.byTooltip('Acciones de tarjeta'));
+    await _tap(tester, find.byType(BackButton));
+    await _waitForText(tester, 'No encontramos registros');
+    await _enter(tester, 'Buscar registros', 'ana banesco');
+    await _waitForText(tester, '1 resultado');
+    await _tap(tester, find.byTooltip('Quitar de favoritos'));
+    await _waitForText(tester, 'No encontramos registros');
+
+    await _tap(tester, find.text('Ajustes'));
+    await _tap(tester, find.text('Categorías'));
+    await _waitForText(tester, 'Trabajo');
+    await _tap(tester, find.byTooltip('Eliminar Trabajo'));
+    await _tap(tester, find.text('Eliminar'));
+    await _waitFor(tester, find.text('Trabajo'), present: false);
+    await _tap(tester, find.byType(BackButton));
+    await _tap(tester, find.text('Inicio'));
+    await _waitFor(tester, find.byTooltip('Filtros (2 activos)'));
+    await _tap(tester, find.text('Limpiar búsqueda y filtros'));
+    await _waitForText(tester, 'Favoritos');
+    await _showVisible(tester, 'Mis registros');
+    await _enter(tester, 'Buscar registros', 'banesco');
+    await _tap(tester, find.text('Tarjetas'));
+    await _waitFor(tester, find.byTooltip('Filtros'));
+    expect(find.text('Resultados'), findsNothing);
+    await _enter(tester, 'Buscar registros', 'luciernaga');
+    await _waitForText(tester, 'Nota de muestra');
+    await _tap(tester, find.text('Inicio'));
+    await _waitForText(tester, 'Banco de muestra');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await db.close();
+    await launch();
+    await _waitForText(tester, 'Favoritos');
+    expect(find.text('Resultados'), findsNothing);
+    expect(find.byTooltip('Filtros'), findsOneWidget);
+    expect(await (await open()).getVersion(), 5);
+  });
+
+  testWidgets('Mide búsqueda y actualización visual hasta 1000 registros', (
+    tester,
+  ) async {
+    for (final count in [10, 100, 500, 1000]) {
+      final path = _testDatabase();
+      Future<Database> open() => openAppDatabase(path: path);
+      final db = await open();
+      final organization = OrganizationStore(openDatabase: open);
+      addTearDown(organization.dispose);
+      final category = await organization.saveCategory('Trabajo');
+      await _seedSearch(db, count, category);
+      final banks = BankCardsStore(openDatabase: open);
+      final addresses = AddressCardsStore(openDatabase: open);
+      final additional = AdditionalCardsStore(openDatabase: open);
+      addTearDown(banks.dispose);
+      addTearDown(addresses.dispose);
+      addTearDown(additional.dispose);
+      final records = SavedRecord.combine(
+        await banks.cards,
+        await addresses.cards,
+        await additional.cards,
+      );
+      expect(records.length, count);
+      final calculations = <int>[];
+      for (var trial = 0; trial < 9; trial++) {
+        final watch = Stopwatch()..start();
+        final matches = findSavedRecords(
+          records,
+          'parrafo luciernaga',
+          noRecordFilters,
+          {category: 'Trabajo'},
+        );
+        calculations.add(watch.elapsedMicroseconds);
+        expect(matches.length, count ~/ 5);
+        expect(
+          findSavedRecords(records, 'sin coincidencia', noRecordFilters, {}),
+          isEmpty,
+        );
+        expect(
+          findSavedRecords(
+            records,
+            'trabajo banesco',
+            (
+              kind: RecordKind.bank,
+              category: (id: category),
+              favoritesOnly: true,
+            ),
+            {category: 'Trabajo'},
+          ).length,
+          count ~/ 10,
+        );
+      }
+      await _pumpApp(tester, path, banks);
+      await _waitForText(tester, 'Favoritos');
+      final field = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == 'Buscar registros',
+      );
+      final visual = <int>[];
+      for (final term in [
+        'parrafo luc',
+        'parrafo luci',
+        'parrafo lucier',
+        'parrafo luciernaga',
+        'sin coincidencia',
+      ]) {
+        final watch = Stopwatch()..start();
+        await tester.enterText(field, term);
+        await tester.pump();
+        visual.add(watch.elapsedMicroseconds);
+      }
+      expect(find.text('No encontramos registros'), findsOneWidget);
+      await _enter(tester, 'Buscar registros', 'muestra');
+      await tester.drag(_verticalScroll, const Offset(0, -460));
+      await tester.pumpAndSettle();
+      expect(
+        tester.state<ScrollableState>(_verticalScroll).position.pixels,
+        greaterThan(0),
+      );
+      calculations.sort();
+      visual.sort();
+      debugPrint(
+        'PERF count=$count calculation_us=${calculations[4]} visual_us=${visual[2]}',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await db.close();
+    }
+  });
 
   testWidgets(
     'SQLite v5 migra las cinco tablas y conserva la organización al reabrir',
@@ -273,7 +535,7 @@ void main() {
         await tester.tap(button);
         await tester.pumpAndSettle();
         expect((await row(table))['is_favorite'], 1);
-        final scrollable = find.byType(Scrollable).first;
+        final scrollable = _verticalScroll;
         final position = tester.state<ScrollableState>(scrollable).position;
         position.jumpTo(position.minScrollExtent);
         await tester.pumpAndSettle();

@@ -7,6 +7,7 @@ import '../features/categories/data/organization_store.dart';
 import '../features/categories/presentation/organization_scope.dart';
 import '../features/records/data/additional_cards_store.dart';
 import '../features/records/domain/saved_record.dart';
+import '../features/records/presentation/searchable_records.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -34,6 +35,8 @@ class _MeloPegoAppState extends State<MeloPegoApp> {
   late final _additionalCards =
       widget.additionalCards ?? AdditionalCardsStore();
   late final _organization = widget.organization ?? OrganizationStore();
+  final _homeSearch = RecordSearchState();
+  final _cardsSearch = RecordSearchState();
   late final _recordStores = Listenable.merge([
     _bankCards,
     _addressCards,
@@ -43,6 +46,8 @@ class _MeloPegoAppState extends State<MeloPegoApp> {
     _bankCards,
     _addressCards,
     _additionalCards,
+    homeSearch: _homeSearch,
+    cardsSearch: _cardsSearch,
   );
 
   @override
@@ -69,6 +74,8 @@ class _MeloPegoAppState extends State<MeloPegoApp> {
   @override
   void dispose() {
     _router.dispose();
+    _homeSearch.dispose();
+    _cardsSearch.dispose();
     _recordStores.removeListener(_organization.refresh);
     if (widget.organization == null) _organization.dispose();
     if (widget.bankCards == null) _bankCards.dispose();

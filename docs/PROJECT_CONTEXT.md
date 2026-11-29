@@ -82,8 +82,8 @@ definición funcional.
 | Imprescindible | Crear, editar y eliminar tarjetas; persistirlas localmente; copiar el texto completo o campos individuales; compartir mediante el menú nativo. Plantillas: datos bancarios, dirección y texto libre. |
 | Alta | Plantillas de otros medios de pago y facturación. Registrar comprobantes desde galería o cámara, conservar imágenes y metadatos, verlos y compartir sus imágenes. Favoritos, búsqueda y categorías. |
 
-Para la organización también se contemplan filtros, ordenamiento y acceso a
-información reciente; aún no se ha definido su entrega. En comprobantes, la
+La Fase 10 incorpora búsqueda y filtros para tarjetas. El ordenamiento manual
+y los accesos recientes siguen pendientes. En comprobantes, la
 búsqueda se apoya en los datos registrados, como concepto, fecha, categoría,
 monto, destinatario y referencia, cuando estén disponibles.
 
@@ -267,8 +267,40 @@ facturación, Texto libre y Comprobante. Las primeras cinco están disponibles.
 Comprobante se muestra como «Próximamente». Inicio y
 Tarjetas combinan los cinco tipos en la misma lista; la identidad incluye el
 tipo y el ID. El listado de tarjetas ofrece
-consulta de detalle, edición y eliminación. La búsqueda general y los filtros
-quedan fuera de la Fase 09.
+consulta de detalle, edición y eliminación.
+
+### Búsqueda y filtros
+
+Inicio y Tarjetas tienen un campo **Buscar registros** y filtros independientes
+durante la sesión. Las palabras se combinan con AND: pueden coincidir en campos
+distintos y en cualquier orden. Las consultas se comparan sin distinguir
+mayúsculas ni acentos de las vocales. En documentos y teléfonos se admiten
+separadores visuales; se conservan ceros iniciales, signos significativos y
+los valores originales. No se buscan IDs internos ni fechas del sistema.
+
+| Plantilla | Campos buscables, además de alias, título, plantilla y categoría |
+| --- | --- |
+| Datos bancarios | Banco y código, titular, tipo y número de documento, teléfono, cuenta, tipo de cuenta y modalidades disponibles. |
+| Dirección | Dirección completa, referencia, enlace, contacto y teléfono. |
+| Facturación | Nombre o razón social, tipo y número de documento, dirección fiscal, teléfono y correo. |
+| Texto libre | Contenido completo, incluidos párrafos que no aparecen en el resumen. |
+| Otros medios de pago | Nombre del medio, titular y valores aplicables: correo, teléfono, Binance ID, enlace PayPal.Me o datos del medio personalizado. |
+
+El panel conserva sus cambios como borrador hasta **Aplicar filtros**. Los
+filtros de plantilla, categoría (incluido **Sin categoría**) y **Solo favoritos**
+se intersectan con el texto. Se puede quitar cada filtro desde su etiqueta.
+Limpiar texto conserva los filtros y limpiar filtros conserva el texto. Si se
+elimina una categoría seleccionada vuelve a **Todas las categorías** sin tocar
+los demás criterios. Las ediciones actualizan las coincidencias.
+
+Con criterios activos ambos destinos muestran un único listado cronológico con
+el conteo y las acciones habituales. Sin criterios, Inicio recupera Favoritos y
+Mis registros y Tarjetas conserva su listado. El estado sin coincidencias
+permite limpiar todos los criterios; la carga, el error de lectura y una base
+vacía tienen sus estados propios. La búsqueda no amplía los datos sensibles
+mostrados en resúmenes, no se guarda ni se envía a servicios.
+En Inicio, **Nuevo registro** reaparece al cerrar el teclado para que el
+conteo y los resultados queden libres mientras se escribe.
 
 ### Organización: categorías y favoritos
 
@@ -312,7 +344,7 @@ selectores pueden ser diálogos u hojas inferiores.
 | 1 | Producto | Definir cómo mantener el catálogo local y revisar los resultados reales de compatibilidad bancaria. |
 | 2 | UX/UI | Revisar las acciones individuales de copiar y compartir sobre la tarjeta. |
 | 3 | Arquitectura | Evaluar el almacenamiento privado de imágenes antes de implementar comprobantes. |
-| 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir filtros, ordenamiento y recientes; alcance de comprobantes; identificador y firma de distribución de Android; política de copias automáticas del SO. |
+| 4 | Producto, UX/UI y configuración técnica | Antes de sus entregas respectivas, decidir ordenamiento y recientes; alcance de comprobantes; identificador y firma de distribución de Android; política de copias automáticas del SO. |
 
 ## Funcionalidades pendientes de validación técnica
 
