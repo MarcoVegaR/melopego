@@ -90,6 +90,7 @@ en emulador se ejecuta en PR y manualmente.
 
 - [Contexto del producto](docs/PROJECT_CONTEXT.md)
 - [Línea base técnica](docs/PROJECT_BASELINE.md)
+- [Resultados y pendientes de QA integral (Fase 13)](docs/PHASE_13_QA.md)
 - [Catálogo y validaciones bancarias](docs/VENEZUELAN_BANKING_RULES.md)
 - [Copia y uso compartido por WhatsApp](docs/WHATSAPP_SHARING.md)
 - [Formato y compatibilidad bancaria](docs/BANK_CLIPBOARD_COMPATIBILITY.md)

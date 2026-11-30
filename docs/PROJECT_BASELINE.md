@@ -253,6 +253,11 @@ posterior sí pasó en el perfil 11.
 Los comandos están
 en el [README](../README.md).
 
+En Ubuntu, la suite local necesita `clang` en `PATH`: el hook de
+`pdfium_dart` compila un componente nativo aun cuando las pruebas no abran un
+PDF. Véase [Fase 13](PHASE_13_QA.md) para la alternativa sin instalación
+global, los resultados de cobertura y el procedimiento de integración aislada.
+
 ### Medición de búsqueda (Fase 10)
 
 Android 16 (API 36), `emulator-5554` x86_64, perfil CI `11`, APK debug,

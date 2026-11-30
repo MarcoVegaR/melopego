@@ -595,7 +595,8 @@ void main() {
       }
 
       await assign('Acciones del registro', 'Trabajo');
-      await _waitForText(tester, 'Trabajo');
+      await _showVisible(tester, 'Trabajo');
+      expect((await row('billing_cards'))['category_id'], ids['Trabajo']);
       await _tap(tester, find.byType(BackButton));
       await _openVisible(tester, 'Dirección de prueba');
       await assign('Acciones de dirección', 'Familia');
@@ -885,7 +886,7 @@ void main() {
       (await Clipboard.getData(Clipboard.kTextPlain))?.text,
       'Banco: Banesco (0134)\nCédula: V-00123457\nTeléfono: 04120000000',
     );
-    expect(find.text('Mis registros'), findsOneWidget);
+    await _showVisible(tester, 'Mis registros');
 
     await _tap(tester, find.text(first));
     expect(find.text('V-00.123.456'), findsOneWidget);
@@ -991,7 +992,12 @@ void main() {
       await _tap(tester, find.text('Editar dirección'));
       await _enter(tester, 'Alias (opcional)', 'Dirección editada');
       await _tap(tester, find.text('Guardar dirección'));
-      await _waitForText(tester, 'Dirección editada');
+      await _waitFor(tester, find.byTooltip('Acciones de dirección'));
+      await _showVisible(tester, 'Dirección editada');
+      expect(
+        (await db.query('address_cards')).single['alias'],
+        'Dirección editada',
+      );
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -1281,13 +1287,32 @@ void main() {
       });
       await organization.saveCategory('Temporal');
 
+      final truncated = File('${file.path}.truncated');
+      addTearDown(() async {
+        if (await truncated.exists()) await truncated.delete();
+      });
+      await truncated.writeAsString('{"format":"melopego-encrypted-backup');
+      await expectLater(
+        backups.restore(truncated, 'una frase segura de prueba'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'mensaje',
+            'El archivo de respaldo está dañado.',
+          ),
+        ),
+      );
       await expectLater(
         backups.restore(file, 'contraseña equivocada'),
         throwsA(anything),
       );
+      expect((await organization.categories).map((category) => category.name), [
+        'Familia',
+        'Temporal',
+      ]);
       await backups.restore(file, 'una frase segura de prueba');
-      final categories = await organization.categories;
-      expect(categories.map((category) => category.name), ['Familia']);
+      final categories = await (await open()).query('categories');
+      expect(categories.map((category) => category['name']), ['Familia']);
     },
   );
 

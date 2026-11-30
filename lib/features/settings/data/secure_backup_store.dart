@@ -108,7 +108,7 @@ class SecureBackupStore {
         'El archivo de respaldo supera el tamaño permitido.',
       );
     }
-    final envelope = jsonDecode(await backup.readAsString());
+    final envelope = _decodeBackupJson(await backup.readAsBytes());
     if (envelope is! Map<String, dynamic> ||
         envelope['format'] != 'melopego-encrypted-backup' ||
         envelope['version'] != 1 ||
@@ -146,7 +146,7 @@ class SecureBackupStore {
     if (manifestFile == null) {
       throw const FormatException('El respaldo no contiene un manifiesto.');
     }
-    final manifest = jsonDecode(utf8.decode(manifestFile.content));
+    final manifest = _decodeBackupJson(manifestFile.content);
     if (manifest is! Map<String, dynamic> ||
         manifest['format'] != 'melopego-backup' ||
         manifest['version'] != 1) {
@@ -233,6 +233,14 @@ class SecureBackupStore {
         }
       }
       rethrow;
+    }
+  }
+
+  static Object? _decodeBackupJson(List<int> bytes) {
+    try {
+      return jsonDecode(utf8.decode(bytes));
+    } on FormatException {
+      throw const FormatException('El archivo de respaldo está dañado.');
     }
   }
 
