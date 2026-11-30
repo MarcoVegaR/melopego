@@ -173,6 +173,14 @@ prepara los archivos con nombres privados nuevos y reemplaza las tablas dentro
 de una transacción SQLite; si falla, la transacción conserva los datos previos.
 Android excluye los datos locales de respaldos y transferencias automáticos del
 sistema.
+Para contener el uso de memoria, el ZIP admite como máximo 100 MiB de contenido
+sin comprimir, el manifiesto 8 MiB y 4.096 entradas; el sobre cifrado se limita
+a unos 133,34 MiB. La creación comprueba los adjuntos y el manifiesto antes de
+leer los adjuntos completos; la restauración comprueba el tamaño cifrado antes
+de leerlo, valida los tamaños codificados del sobre y comprueba el tamaño
+declarado del ZIP antes de materializar entradas. El procesamiento todavía
+usa buffers completos: ver
+[límites y riesgo residual](BACKUP_RESTORE.md).
 
 La tabla incluye un ID entero, código bancario, tipo y número de documento,
 teléfono, número y tipo de cuenta, titular, alias y fechas de creación y

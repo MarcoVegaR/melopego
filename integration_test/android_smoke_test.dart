@@ -1313,6 +1313,63 @@ void main() {
       await backups.restore(file, 'una frase segura de prueba');
       final categories = await (await open()).query('categories');
       expect(categories.map((category) => category['name']), ['Familia']);
+
+      final oversized = File('${file.path}.oversized');
+      addTearDown(() async {
+        if (await oversized.exists()) await oversized.delete();
+      });
+      final oversizedHandle = await oversized.open(mode: FileMode.write);
+      await oversizedHandle.setPosition(134 * 1024 * 1024 - 1);
+      await oversizedHandle.writeByte(0);
+      await oversizedHandle.close();
+      await expectLater(
+        backups.restore(oversized, 'una frase segura de prueba'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'mensaje',
+            'El archivo de respaldo supera el tamaño máximo admitido '
+                '(100 MB de contenido).',
+          ),
+        ),
+      );
+      expect(
+        (await (await open()).query('categories')).map((row) => row['name']),
+        ['Familia'],
+      );
+
+      final db = await open();
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (var index = 0; index < 5; index++) {
+        final documentId = await db.insert('documents', {
+          'document_type': 'personal',
+          'created_at': now,
+          'updated_at': now,
+        });
+        await db.insert('document_files', {
+          'document_id': documentId,
+          'file_path': 'documents/files/size-limit-$index.png',
+          'file_name': 'ficticio.png',
+          'mime_type': 'image/png',
+          'file_size': 25 * 1024 * 1024,
+          'position': 0,
+          'created_at': now,
+        });
+      }
+      await expectLater(
+        backups.create('una frase segura de prueba'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'mensaje',
+            'El respaldo supera el límite de 100 MB de contenido.',
+          ),
+        ),
+      );
+      expect((await db.query('categories')).map((row) => row['name']), [
+        'Familia',
+      ]);
+      await db.close();
     },
   );
 

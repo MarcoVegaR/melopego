@@ -383,6 +383,16 @@ selectores pueden ser diálogos u hojas inferiores.
 
 ## Siguiente etapa recomendada
 
+La **ejecución técnica de Fase 13 está completada con GO CONDICIONADO**; no
+equivale a autorización de publicación ni inicia la Fase 14. Antes de publicar
+siguen pendientes las validaciones físicas de Android 24–35 y splash anterior
+a Android 12, TalkBack esencial, cámara, gestos de imagen/PDF, recepción real
+en WhatsApp, compatibilidad bancaria y PayPal.Me anunciada, restauración entre
+teléfonos y comportamiento de respaldos en equipos con poca RAM. Los detalles
+y riesgos están en [QA Fase 13](PHASE_13_QA.md) y
+[límites de respaldo](BACKUP_RESTORE.md). No se encontró una hoja de ruta
+separada en el repositorio.
+
 Completar con datos ficticios la matriz de reconocimiento de
 [formatos bancarios](BANK_CLIPBOARD_COMPATIBILITY.md) en BDVApp, BanescoMóvil
 y BNC APP. Mantener compartir mensajes como operaciones independientes y

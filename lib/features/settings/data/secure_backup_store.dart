@@ -16,7 +16,13 @@ class SecureBackupStore {
     : _openDatabase = openDatabase ?? openAppDatabase;
 
   static const _iterations = 600000;
-  static const _maxBackupBytes = 1024 * 1024 * 1024;
+  static const _maxArchiveBytes = 100 * 1024 * 1024;
+  static const _maxManifestBytes = 8 * 1024 * 1024;
+  static const _maxArchiveEntries = 4096;
+  static const _maxBackupBytes = _maxArchiveBytes * 4 ~/ 3 + 4096;
+  static const _maxCiphertextBase64Bytes = (_maxArchiveBytes + 2) ~/ 3 * 4;
+  static const _maxBackupSizeMessage =
+      'El respaldo supera el límite de 100 MB de contenido.';
   final Future<Database> Function() _openDatabase;
 
   Future<File> create(String password) async {
@@ -32,44 +38,68 @@ class SecureBackupStore {
         'document_files',
         orderBy: 'document_id, position, id',
       );
-      final support = await getApplicationSupportDirectory();
-      for (final row in tables['document_files']!) {
-        final relative = row['file_path'] as String;
-        _validateRelativePath(relative);
-        final file = File(path.join(support.path, relative));
-        if (!await file.exists()) {
-          throw const FormatException(
-            'Falta un archivo asociado a un documento.',
-          );
-        }
-        files[relative] = await file.readAsBytes();
-      }
     });
 
-    final archive = Archive();
-    archive.addFile(
-      ArchiveFile.string(
-        'manifest.json',
-        jsonEncode({
-          'format': 'melopego-backup',
-          'version': 1,
-          'tables': tables,
-          'files': {
-            for (final entry in files.entries)
-              entry.key: {
-                'archivePath': 'files/${entry.key}',
-                'size': entry.value.length,
-              },
-          },
-        }),
-      ),
+    final fileRows = tables['document_files']!;
+    _validateAttachmentLimits(fileRows);
+    if (fileRows.length + 1 > _maxArchiveEntries) {
+      throw const FormatException(_maxBackupSizeMessage);
+    }
+    var totalFileBytes = 0;
+    final fileDescriptors = <String, Object?>{};
+    for (final row in fileRows) {
+      final relative = row['file_path'] as String;
+      _validateRelativePath(relative);
+      final size = row['file_size'];
+      if (size is! int ||
+          size <= 0 ||
+          size > _maxArchiveBytes - totalFileBytes) {
+        throw const FormatException(_maxBackupSizeMessage);
+      }
+      totalFileBytes += size;
+      fileDescriptors[relative] = {
+        'archivePath': 'files/$relative',
+        'size': size,
+      };
+    }
+    final manifestBytes = utf8.encode(
+      jsonEncode({
+        'format': 'melopego-backup',
+        'version': 1,
+        'tables': tables,
+        'files': fileDescriptors,
+      }),
     );
+    if (manifestBytes.length > _maxManifestBytes ||
+        totalFileBytes > _maxArchiveBytes - manifestBytes.length) {
+      throw const FormatException(_maxBackupSizeMessage);
+    }
+
+    final support = await getApplicationSupportDirectory();
+    for (final row in fileRows) {
+      final relative = row['file_path'] as String;
+      final file = File(path.join(support.path, relative));
+      if (!await file.exists()) {
+        throw const FormatException(
+          'Falta un archivo asociado a un documento.',
+        );
+      }
+      if (await file.length() != row['file_size']) {
+        throw const FormatException(
+          'El tamaño de un archivo asociado no coincide.',
+        );
+      }
+      files[relative] = await file.readAsBytes();
+    }
+
+    final archive = Archive();
+    archive.addFile(ArchiveFile.bytes('manifest.json', manifestBytes));
     for (final entry in files.entries) {
       archive.addFile(ArchiveFile.bytes('files/${entry.key}', entry.value));
     }
     final plaintext = ZipEncoder().encodeBytes(archive);
-    if (plaintext.length > _maxBackupBytes) {
-      throw const FormatException('El respaldo supera el tamaño permitido.');
+    if (plaintext.length > _maxArchiveBytes) {
+      throw const FormatException(_maxBackupSizeMessage);
     }
 
     final random = Random.secure();
@@ -93,6 +123,9 @@ class SecureBackupStore {
         'ciphertext': base64Encode(secretBox.cipherText),
       }),
     );
+    if (envelope.length > _maxBackupBytes) {
+      throw const FormatException(_maxBackupSizeMessage);
+    }
     final temporary = await getTemporaryDirectory();
     final result = File(
       path.join(temporary.path, 'melopego-${const Uuid().v4()}.melopego'),
@@ -105,7 +138,7 @@ class SecureBackupStore {
     _validatePassword(password);
     if (await backup.length() > _maxBackupBytes) {
       throw const FormatException(
-        'El archivo de respaldo supera el tamaño permitido.',
+        'El archivo de respaldo supera el tamaño máximo admitido (100 MB de contenido).',
       );
     }
     final envelope = _decodeBackupJson(await backup.readAsBytes());
@@ -118,19 +151,43 @@ class SecureBackupStore {
       throw const FormatException('El formato de respaldo no es compatible.');
     }
 
-    final salt = base64Decode(envelope['salt'] as String);
-    final nonce = base64Decode(envelope['nonce'] as String);
-    final mac = Mac(base64Decode(envelope['mac'] as String));
-    final ciphertext = base64Decode(envelope['ciphertext'] as String);
+    final saltText = envelope['salt'];
+    final nonceText = envelope['nonce'];
+    final macText = envelope['mac'];
+    final ciphertextText = envelope['ciphertext'];
+    if (saltText is! String ||
+        saltText.length != 24 ||
+        nonceText is! String ||
+        nonceText.length != 16 ||
+        macText is! String ||
+        macText.length != 24 ||
+        ciphertextText is! String ||
+        ciphertextText.length > _maxCiphertextBase64Bytes) {
+      throw const FormatException('El formato de respaldo no es compatible.');
+    }
+    final salt = base64Decode(saltText);
+    final nonce = base64Decode(nonceText);
+    final mac = Mac(base64Decode(macText));
+    final ciphertext = base64Decode(ciphertextText);
     final plaintext = await AesGcm.with256bits().decrypt(
       SecretBox(ciphertext, nonce: nonce, mac: mac),
       secretKey: await _deriveKey(password, salt),
       aad: utf8.encode('MeloPego backup v1'),
     );
-    if (plaintext.length > _maxBackupBytes) {
-      throw const FormatException('El respaldo supera el tamaño permitido.');
+    if (plaintext.length > _maxArchiveBytes) {
+      throw const FormatException(_maxBackupSizeMessage);
     }
     final decoded = ZipDecoder().decodeBytes(plaintext);
+    if (decoded.files.length > _maxArchiveEntries) {
+      throw const FormatException(_maxBackupSizeMessage);
+    }
+    var expandedBytes = 0;
+    for (final entry in decoded.files) {
+      if (entry.size < 0 || entry.size > _maxArchiveBytes - expandedBytes) {
+        throw const FormatException(_maxBackupSizeMessage);
+      }
+      expandedBytes += entry.size;
+    }
     final archiveFiles = <String, ArchiveFile>{};
     for (final entry in decoded.files) {
       if (!entry.isFile ||
@@ -145,6 +202,9 @@ class SecureBackupStore {
     final manifestFile = archiveFiles.remove('manifest.json');
     if (manifestFile == null) {
       throw const FormatException('El respaldo no contiene un manifiesto.');
+    }
+    if (manifestFile.size > _maxManifestBytes) {
+      throw const FormatException(_maxBackupSizeMessage);
     }
     final manifest = _decodeBackupJson(manifestFile.content);
     if (manifest is! Map<String, dynamic> ||

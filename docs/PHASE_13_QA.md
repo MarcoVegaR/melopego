@@ -85,48 +85,50 @@ de Flutter para ejecutar estas pruebas.
 
 ## Dictamen
 
-**GO CONDICIONADO.** El QA técnico en Android 16/API 36 queda aprobado:
-77 pruebas, ambos APK y humo release, con persistencia y restauración
-verificadas sobre datos ficticios. Se recomienda cerrar la ejecución técnica
-de Fase 13 dejando abiertas las condiciones de la guía física: compatibilidad
-Android, accesibilidad, visores táctiles, cámara, recepción en WhatsApp y
-compatibilidad bancaria/PayPal.Me anunciada, más respaldo entre teléfonos y
-límite/recuperación en memoria reducida (QA13-01). No autoriza distribución.
-Firma e identificador definitivos se reservan para Fase 14.
+**GO CONDICIONADO — ejecución técnica de Fase 13 completada.** Las pruebas
+automatizadas, builds y recorridos QA documentados se aprobaron. La revisión
+adicional de QA13-01 fija límites previos a leer adjuntos y al materializar
+entradas ZIP; deja un riesgo de cierre por memoria cerca del máximo en equipos
+con poca RAM. La atomicidad de SQLite protege la base anterior ante un fallo
+antes del commit, aunque puede haber archivos temporales huérfanos. El uso en
+hardware de poca RAM sigue siendo una puerta **previa a publicar**, no se
+presenta como prueba aprobada. Las demás puertas físicas siguen abiertas en la
+guía. Este dictamen no autoriza distribución; firma e identificador definitivos
+se reservan para Fase 14.
 
 ## Entorno y artefactos
 
 | Elemento | Resultado |
 | --- | --- |
-| Rama/árbol | `main` en `bde6acb`; corrección y documentación locales, sin commit ni push |
+| Rama/árbol | `main`, en cierre técnico; commit y ejecución de CI pendientes |
 | Flutter / Dart | 3.50.1 / 3.14.0 stable |
 | JDK / Gradle / Kotlin | OpenJDK 21.0.13 / Gradle 9.5.0 / Kotlin 2.3.20 en Gradle local |
 | Android | compile/target SDK 36; min SDK 24; Build Tools 36.0.0 |
 | AGP | 9.3.1 |
 | Esquema SQLite | v6 |
 | Inventario de pruebas | 65 unitarias/widget ejecutadas; 11 escenarios funcionales Android, una medición optativa y un seed de revisión optativo |
-| APK debug local | Construido; `build/app/outputs/flutter-apk/app-debug.apk` |
-| APK release local | Construido; 79,6 MB; firmado para QA interna |
+| APK debug local | Construido para cierre; 153 MB; `build/app/outputs/flutter-apk/app-debug.apk` |
+| APK release local | Construido para cierre; 79,6 MB; firmado para QA interna |
 | Firma release | Certificado `CN=Android Debug`; no apto para distribución |
 | Dependencias directas | `flutter pub outdated`: todas actualizadas/resolubles |
 | CI | Run [46408818479](https://github.com/MarcoVegaR/melopego/actions/runs/46408818479): calidad/tests y APK debug aprobados; integración omitida por ser push a `main` |
 
 SHA-256 del APK debug:
-`6c2c6f683d92a953ca14c50ac389fc1c927c36987454673b45e35a389d86a237`.
+`7cc749ad6e03389e75b45e682cacc5367e5ac4d25c46ac65ccee0f0558036f29`.
 SHA-256 del APK release interno:
-`df00040c4794b4ad73a78b17e010ac43d9df089efd855e8ab326edcdfd2fc12d`.
+`e1affadadf70b955a65941da18794f2cda46df13820f9185ce6aad99c2f280f9`.
 
 ## Validaciones finales
 
 | Validación | Resultado | Evidencia |
 | --- | --- | --- |
 | Formato | Aprobado | `dart format --output=none --set-exit-if-changed lib test integration_test`: 71 archivos, 0 cambios |
-| Análisis estático | Aprobado | `flutter analyze --fatal-infos`: sin hallazgos |
-| Pruebas unitarias y widgets | 65 aprobadas, 0 fallos | `flutter test` (34 s) y repetición con cobertura (36 s); no se cuentan dos veces |
+| Análisis estático | Aprobado | `flutter analyze --fatal-infos`: sin hallazgos en el cierre |
+| Pruebas unitarias y widgets | 65 aprobadas, 0 fallos | `flutter test` con Clang 18.1.3 temporal en `PATH`; no se cuentan de nuevo resultados anteriores |
 | Cobertura | 71,41 % de líneas | 2.610/3.655 líneas instrumentadas en `coverage/lcov.info` |
-| Integración Android | 11/11 escenarios + 1 medición aprobados | `integration-smoke.log`: 4 min 38 s; `integration-measure.log`: 2 s. El contador de `flutter drive` también incluye `tearDownAll`, que no se cuenta como prueba |
-| APK debug | Aprobado | `flutter build apk --debug` |
-| APK release interno | Aprobado para QA | `flutter build apk --release` e instalación en AVD aislado |
+| Integración Android | 11/11 escenarios aprobados tras el cambio | `integration-smoke-close-final-commit.log`, 4 min 30 s; incluye rechazo de un archivo ficticio disperso de 134 MiB antes de leerlo y rechazo de >100 MiB en adjuntos ficticios antes de buscar archivos inexistentes |
+| APK debug | Aprobado | `flutter build apk --debug`; SHA-256 `7cc749ad6e03389e75b45e682cacc5367e5ac4d25c46ac65ccee0f0558036f29` |
+| APK release interno | Aprobado para QA | `flutter build apk --release`; SHA-256 `e1affadadf70b955a65941da18794f2cda46df13820f9185ce6aad99c2f280f9` |
 | Integridad SQLite | Aprobada para datos probados | `integrity_check=ok`, `foreign_key_check` sin filas, esquema v6 |
 | Integridad de archivos | Aprobada para PNG/PDF | SHA-256 idéntico en originales, copias, restauración y receptor QA |
 | Respaldo y restauración | Aprobado para datos probados | Rechazos preservaron base; restauración válida, adjuntos abiertos tras reinicio |
@@ -135,12 +137,17 @@ SHA-256 del APK release interno:
 | Conservación del perfil QA | Perfil 12 disponible; 8 registros, 3 favoritos y 3 categorías | Lecturas antes/después de abrir la app existente, SQLite íntegro; 0 documentos y adjuntos en ese perfil |
 | Git | Aprobado | `git diff --check`; revisión del informe nuevo separado del diff habitual |
 
-El estado verde de CI corresponde a `bde6acb`; no valida la corrección local.
+El estado verde de CI previo corresponde a `bde6acb`; no valida el cierre
+presente. El commit `556e9f4` no tiene una ejecución de Actions. La corrida
+Android de cierre se ejecutó en el usuario 0
+del AVD separado `MeloPego_Phase13_CI` (`emulator-5556`), sin la base de QA 12.
 Total final: **77 pruebas distintas aprobadas** (65 locales, 11 de integración
 y 1 medición). El seed QA no se ejecutó. La corrida final de integración
 terminó con código 0, sin desconexiones ADB ni excepciones no controladas
-en el runner. Al finalizar solo quedaban `melopego.db` y su journal en el
-directorio de bases del AVD aislado; las bases de escenarios se limpiaron.
+en el runner. El listado del directorio SQLite del AVD aislado mostró
+`melopego.db`, su journal y dos `smoke_<timestamp>.db` de las corridas de cierre;
+el AVD se detuvo sin borrar esos datos. Son fixtures de integración aislados
+en el usuario 0, no contienen datos personales ni pertenecen al perfil QA 12.
 
 ### Perfil QA original
 
@@ -170,23 +177,24 @@ y `qa12-documentos-vacios.png`.
 
 | ID | Severidad | Hallazgo | Evidencia / impacto | Acción |
 | --- | --- | --- | --- | --- |
-| QA13-01 | P2 (riesgo) | Creación y restauración de respaldos materializan el contenido completo varias veces en memoria | `secure_backup_store.dart`: lee adjuntos completos y construye ZIP, cifrado y sobre Base64 en memoria. El límite de creación mide el ZIP y el de importación mide el sobre, que es mayor por Base64. No se reprodujo un cierre ni se validó el tamaño extremo en dispositivo | Medir con respaldos ficticios escalonados en dispositivo de memoria limitada; definir un máximo coherente para ambos caminos o procesamiento acotado y probar rechazo sin pérdida de datos |
+| QA13-01 | P2 residual | Creación/restauración conservan buffers completos; respaldos cercanos al límite pueden cerrar la app por presión de memoria | El volumen exacto de OOM depende del heap y RAM disponibles; no se midió en teléfono de poca RAM. Un fallo antes del commit mantiene la base anterior por la transacción SQLite; archivos preparados pueden quedar huérfanos | Añadido máximo total de ZIP de 100 MiB, manifiesto de 8 MiB, 4.096 entradas y sobre de ≈133,34 MiB. Creación valida tamaño total antes de leer adjuntos; restauración comprueba sobre antes de leer y tamaño declarado del ZIP antes de materializar el manifiesto. La regresión verifica rechazo antes de buscar archivos. Sigue requerida la medición física escalonada cerca del límite |
 | QA13-04 | P2 de QA | AVD original se desconecta y bloquea integración | OOM global confirmado; el job de integración también fue omitido en el CI asociado al push | Recuperado para la prueba en AVD dedicado; precompilación serial y verificación de ADB y Package Manager |
 | QA13-05 | P3 de QA | Rendimiento y compatibilidad en hardware/versiones físicas no medidos en esta revisión | Hay mediciones en Android 16 x86_64 emulado; no hay dispositivo físico | Seguir guía física; registrar modelo, API, perfil, datos ficticios y resultados |
 | QA13-06 | P3 | Un respaldo truncado muestra `Unterminated string` en la interfaz | Reproducido importando un respaldo ficticio de 170 bytes; base y archivos conservados | Se normalizó el error de JSON/UTF-8 a «El archivo de respaldo está dañado.» y se añadió una aserción de regresión a la prueba Android existente |
 | QA13-07 | P3 de QA | Cuatro fallos de aserción en la primera corrida (7/11); un selector ambiguo en la segunda (10/11) | El AVD conservaba texto al 200 % del recorrido visual y quedaron elementos fuera del viewport. La aserción añadida de rechazo precargó la lista de categorías del store. En la segunda corrida el texto «Dirección» coincidió con barra y campo | Desplazar al elemento, leer SQLite tras restaurar, fijar 100 % en corrida estándar y usar la acción exclusiva del detalle de dirección para esperar el regreso. Sin aumento de tiempos de espera ni cambios de producción por estos fallos |
 | QA13-08 | Entorno, resuelto | El hook de PDFium Linux no encontraba compilador | `native_toolchain_c` requiere Clang; la imagen de CI ya lo incluía | Clang 18.1.3 local en `PATH`; 65/65 en dos ejecuciones |
 
-QA13-01 requiere una decisión explícita
-del equipo sobre el contrato de tamaño del respaldo; no se alteró ese contrato
-durante la auditoría.
+QA13-01 queda acotada por un contrato global de tamaño documentado en
+[`BACKUP_RESTORE.md`](BACKUP_RESTORE.md). Los límites por documento siguen
+vigentes, pero un respaldo completo puede rechazarse antes de alcanzar el
+límite individual de 100 MiB por documento.
 
-**Abiertas:** ningún P0 ni P1 confirmado; P2 QA13-01 y P3 QA13-05
-(validación física/compatibilidad). QA13-04 quedó resuelta para integración
-aislada. QA13-06 se verificó en release y en la regresión. QA13-07 quedó
-cerrada con 11/11: el selector por tooltip del detalle evita la ambigüedad
-sin retirar las comprobaciones de persistencia, copia ni separación por
-tipo de registro.
+**Abiertas:** ningún P0 ni P1 confirmado. QA13-01 continúa como P2 residual
+con límite y validación física pendiente; QA13-05 continúa como P3 de
+compatibilidad física. QA13-04 quedó resuelta para integración aislada.
+QA13-06 se verificó en release y en la regresión. QA13-07 quedó cerrada con
+11/11: el selector por tooltip del detalle evita la ambigüedad sin retirar las
+comprobaciones de persistencia, copia ni separación por tipo de registro.
 
 ### Publicación: Fase 14
 
@@ -277,11 +285,14 @@ registran los hashes de las copias privadas antes y después de restaurar.
   antes de validar manifiesto y filas, verifica rutas relativas, MIME, tamaños,
   límites por documento, prepara archivos con nombres privados nuevos y
   reemplaza las tablas en transacción con `PRAGMA integrity_check`.
-- **Riesgo restante:** la validación de límites de archivos no acota el pico de
-  memoria durante lectura/cifrado/decodificación de archivos grandes, señalado
-  como QA13-01. El límite de entrada de 1 GiB no evita por sí mismo un pico de
-  memoria de esa magnitud. No se identificó una vulnerabilidad crítica
-  confirmada dentro del alcance probado.
+- **Riesgo restante:** el procesamiento usa buffers completos y un archivo
+  permitido puede agotar el heap disponible en un teléfono con poca RAM. Se
+  fijaron límites y comprobaciones previas documentados en
+  [`BACKUP_RESTORE.md`](BACKUP_RESTORE.md), pero no existe un umbral universal
+  de memoria ni medición física. No se identificó pérdida de la base anterior
+  por cierre antes del commit en el flujo transaccional; los archivos huérfanos
+  y la recuperación ante corte de energía/falta de espacio aún no se midieron.
+  QA13-01 queda abierta antes de publicar.
 - **SQLite:** esquema v6 con migraciones acumulativas, claves foráneas activas
   y borrado en cascada/desasociación según tabla. Se comprobaron la integridad
   física y las referencias tras restaurar el respaldo ficticio.
@@ -355,6 +366,23 @@ de publicación de esta tabla son verificaciones pendientes.
 | Android 24–35 y splash anterior a 12 | Probar al menos API 24, una API 24–30 adicional si está disponible, API 31 y una reciente anterior a 36. Forzar cierre, grabar arranque frío y comprobar CRUD, selectores y persistencia | APK instalable, splash visible sin pantalla bloqueada, selectores funcionales y datos tras reiniciar. Registrar resultados por versión y arquitectura | Sí para el rango Android anunciado |
 | Accesibilidad y errores | Recorrer destinos, formularios y confirmaciones con TalkBack, texto 150/200 % y teclado. En copia ficticia aislada comprobar adjunto faltante y cancelar una edición con cambios | Foco y etiquetas comprensibles, controles alcanzables, mensaje de archivo faltante y datos sin cambios al cancelar. Video o capturas | Sí para controles esenciales; mejoras menores de presentación pueden quedar abiertas |
 
+### Puertas antes de publicar y mejoras diferibles
+
+**No declarar distribución lista** hasta validar en equipos físicos la
+instalación/flujo esencial en el rango Android anunciado y el splash anterior
+a Android 12; TalkBack en controles esenciales; captura y persistencia de
+cámara; lectura y gestos comprometidos para imagen/PDF; recepción real en
+WhatsApp; restauración entre dos teléfonos; y respaldo cerca del límite en un
+equipo de poca RAM (QA13-01). Probar BDVApp, BanescoMóvil, BNC APP y PayPal.Me
+antes de anunciar interoperabilidad/apertura fiable, o declarar expresamente
+la limitación y no prometer compatibilidad. No se afirma que ninguna de estas
+pruebas físicas se haya completado.
+
+Pueden diferirse ajustes visuales no esenciales y mejoras de TalkBack en
+elementos decorativos, siempre que no oculten controles ni impidan acciones
+esenciales. Esta clasificación no exime de probar accesibilidad esencial,
+legibilidad de contenido ni los compromisos de producto anunciados.
+
 ## Evidencia reproducible
 
 Comandos ejecutados:
@@ -379,9 +407,9 @@ adb devices -l
 apksigner verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Cambios locales: `README.md` (enlace al informe), `docs/PROJECT_BASELINE.md`
-(requisito Clang), `docs/PHASE_13_QA.md`, `lib/features/settings/data/secure_backup_store.dart`
-(mensaje de respaldo dañado) e `integration_test/android_smoke_test.dart`
-(regresión y selectores). El alcance de producto de `PROJECT_CONTEXT.md`
-sigue vigente; las condiciones de avance están en este informe. Sin cambios
-en dependencias, manifiesto, firma o ID. No se hizo commit ni push.
+Cambios de cierre: `README.md`; `docs/PROJECT_CONTEXT.md`,
+`docs/PROJECT_BASELINE.md`, este informe y `docs/BACKUP_RESTORE.md`;
+`lib/features/settings/data/secure_backup_store.dart` (errores legibles y
+límite de memoria) e `integration_test/android_smoke_test.dart` (regresión de
+límite). Sin cambios en dependencias, manifiesto, firma o ID. Hash y CI del
+commit de cierre se registran tras publicar el commit.
