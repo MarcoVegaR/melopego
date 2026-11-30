@@ -1,0 +1,6 @@
+# Copy to android/key.properties. Keep the keystore and this file out of Git.
+# Use an absolute path to the upload keystore you created yourself.
+storeFile=
+keyAlias=
+storePassword=
+keyPassword=

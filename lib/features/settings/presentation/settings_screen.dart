@@ -31,12 +31,14 @@ class SettingsScreen extends StatelessWidget {
           'Datos y almacenamiento',
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const ListTile(
-          leading: Icon(Icons.lock_outline),
-          title: Text('Privacidad'),
-          subtitle: Text(
-            'Los datos se almacenan de forma privada en este dispositivo. No se envían a la nube.',
+        ListTile(
+          leading: const Icon(Icons.lock_outline),
+          title: const Text('Privacidad'),
+          subtitle: const Text(
+            'Consulta cómo se guardan y comparten tus datos.',
           ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/settings/privacy'),
         ),
         const _BackupControls(),
         const Divider(),

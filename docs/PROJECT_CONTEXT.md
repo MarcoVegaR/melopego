@@ -381,19 +381,29 @@ selectores pueden ser diálogos u hojas inferiores.
 - Widgets en la pantalla de inicio del dispositivo, suscripciones, publicidad,
   analítica remota y notificaciones push.
 
-## Siguiente etapa recomendada
+## Estado de fases y siguiente etapa
 
-La **ejecución técnica de Fase 13 está completada con GO CONDICIONADO**; no
-equivale a autorización de publicación ni inicia la Fase 14. Antes de publicar
-siguen pendientes las validaciones físicas de Android 24–35 y splash anterior
-a Android 12, TalkBack esencial, cámara, gestos de imagen/PDF, recepción real
-en WhatsApp, compatibilidad bancaria y PayPal.Me anunciada, restauración entre
-teléfonos y comportamiento de respaldos en equipos con poca RAM. Los detalles
-y riesgos están en [QA Fase 13](PHASE_13_QA.md) y
-[límites de respaldo](BACKUP_RESTORE.md). No se encontró una hoja de ruta
-separada en el repositorio.
+La Fase 13 está cerrada técnicamente con **GO CONDICIONADO**. El equipo autorizó
+el inicio de Fase 14 el 30 de noviembre de 2026. La preparación de producción
+no equivale a una autorización para distribuir. Las condiciones físicas de
+QA13 y el riesgo P2 de respaldos cercanos al límite siguen documentados en
+[QA Fase 13](PHASE_13_QA.md) y [límites de respaldo](BACKUP_RESTORE.md).
+
+La hoja de ruta y el estado de cada hito están en
+[`ROADMAP.md`](ROADMAP.md). Los entregables y decisiones de publicación están
+en [`release/`](release/README.md). No se ha creado una ficha de Play Console,
+no se ha configurado una clave real ni se ha enviado un AAB.
+
+El equipo aprobó `com.caracoders.melopego` como identificador Android de
+MeloPego; la disponibilidad/reserva debe confirmarse en Play Console.
+`com.example.melopego` es una identidad de instalación distinta: conservarla y
+sus datos del perfil QA 12. La copia de
+seguridad portátil no codifica el package ID. Se comprobó la restauración de un
+respaldo ficticio entre ambos IDs en el AVD dedicado de Fase 14: integridad
+SQLite correcta, sin errores de claves foráneas y con el registro esperado.
+Esta prueba no autoriza migrar ni modificar el perfil QA 12.
 
 Completar con datos ficticios la matriz de reconocimiento de
-[formatos bancarios](BANK_CLIPBOARD_COMPATIBILITY.md) en BDVApp, BanescoMóvil
-y BNC APP. Mantener compartir mensajes como operaciones independientes y
+[formatos bancarios](BANK_CLIPBOARD_COMPATIBILITY.md) solo si se anuncia esa
+compatibilidad. Mantener compartir mensajes como operaciones independientes y
 explícitas del usuario.

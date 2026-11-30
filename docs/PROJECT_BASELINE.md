@@ -206,17 +206,30 @@ modificación. El ID se interpreta junto con el tipo de registro.
 
 ## Android, pruebas y CI
 
-Android declara el nombre visible **MeloPego**. `com.example.melopego` sigue
-siendo el namespace y el ID temporal; aprueba un identificador definitivo antes
-de publicar. La versión `1.0.0+1` vive en `pubspec.yaml`: actualiza la versión
-visible según la entrega y aumenta el número de compilación en cada APK que se
-publique. Ajustes no muestra una versión estática que pueda quedar desfasada.
+Android declara el nombre visible **MeloPego**. El package anterior
+`com.example.melopego` identifica la instalación provisional QA. Para la
+preparación Fase 14 se configuró `com.caracoders.melopego` como **ID aprobado
+por el equipo**, pendiente de comprobar disponibilidad/reserva en Play Console.
+Android trata ambos IDs como apps separadas; no reinstalar ni borrar el perfil antiguo.
+Se restauró un respaldo ficticio generado desde `com.example.melopego` en la
+instalación candidata aislada: `integrity_check=ok`, sin errores de claves
+foráneas y con el registro esperado. El perfil QA 12 no se utilizó.
 
-Flutter fija `minSdk` en 24, `compileSdk`/`targetSdk` en 36 y NDK en
-28.2.13676358. El wrapper usa Gradle 9.5.0 con AGP 9.3.1 y Kotlin 2.4.20.
-Se conservan los scripts y el JAR del wrapper en Git para reproducir el build
-desde un clon. No hay firma de producción. Los directorios de otras
-plataformas conservan la plantilla y no reciben soporte.
+La versión inicial aprobada es `1.0.0+1` en `pubspec.yaml`; `1.0.0` es
+versionName y `1` es versionCode, independiente de SQLite y del formato de
+respaldo. Al publicar una actualización, aumentar versionCode. Ajustes obtiene
+la versión de los metadatos instalados, no de un texto estático.
+
+Flutter usa minSdk 24, compileSdk/targetSdk 36 y NDK 28.2.13676358. El wrapper
+usa Gradle 9.5.0 con AGP 9.3.1 y Kotlin 2.4.20. El APK debug candidato pasa
+`zipalign -P 16 -c`; el AAB debug diagnóstico informa `PAGE_ALIGNMENT_16K`.
+Los segmentos ELF revisados para arm64 y x86_64 tienen alineación de 16 KB.
+La integración Android pasó 11 pruebas en API 36 con `PAGE_SIZE=16384`. Falta
+auditar todos los `.so` y confirmar APK/AAB de release firmado, porque PDFium
+es una biblioteca precompilada. Se conservan scripts y JAR del wrapper en Git.
+Release exige `android/key.properties` local; no recurre a Android Debug. No
+hay upload key, APK release firmado para distribución ni AAB. Los directorios
+de otras plataformas conservan la plantilla y no reciben soporte.
 
 El splash usa `LaunchTheme`: en API 24–30 centra el logo en el fondo de la
 ventana y desde API 31 usa la API nativa SplashScreen. El fondo `#FAFAFA`

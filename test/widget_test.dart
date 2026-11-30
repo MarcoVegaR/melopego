@@ -728,6 +728,17 @@ void main() {
     },
   );
 
+  testWidgets('Ajustes abre la política de privacidad local', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, find.text('Ajustes'));
+    await _tap(tester, find.text('Privacidad'));
+    expect(find.text('Política de privacidad'), findsOneWidget);
+    expect(find.text('Dónde se guardan y por cuánto tiempo'), findsOneWidget);
+    expect(find.textContaining('No creamos una cuenta'), findsOneWidget);
+    expect(find.textContaining('[completar correo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Inicio muestra la identidad y los cuatro destinos', (
     tester,
   ) async {

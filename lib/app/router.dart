@@ -20,6 +20,7 @@ import '../features/records/presentation/additional_card_screen.dart';
 import '../features/records/presentation/searchable_records.dart';
 import '../features/records/presentation/template_selection_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/settings/presentation/privacy_policy_screen.dart';
 import '../features/texts/presentation/text_card_form.dart';
 
 const _destinations = [
@@ -272,6 +273,11 @@ GoRouter createRouter(
                     path: 'categories',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => const CategoriesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'privacy',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => const PrivacyPolicyScreen(),
                   ),
                 ],
               ),
