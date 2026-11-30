@@ -125,7 +125,7 @@ SHA-256 del APK release interno:
 | Formato | Aprobado | `dart format --output=none --set-exit-if-changed lib test integration_test`: 71 archivos, 0 cambios |
 | Análisis estático | Aprobado | `flutter analyze --fatal-infos`: sin hallazgos en el cierre |
 | Pruebas unitarias y widgets | 65 aprobadas, 0 fallos | `flutter test` con Clang 18.1.3 temporal en `PATH`; no se cuentan de nuevo resultados anteriores |
-| Cobertura | 71,41 % de líneas | 2.610/3.655 líneas instrumentadas en `coverage/lcov.info` |
+| Cobertura | 70,85 % de líneas en el cierre | 2.610/3.684 líneas instrumentadas por `flutter test --coverage` tras los cambios P2 |
 | Integración Android | 11/11 escenarios aprobados tras el cambio | `integration-smoke-close-final-commit.log`, 4 min 30 s; incluye rechazo de un archivo ficticio disperso de 134 MiB antes de leerlo y rechazo de >100 MiB en adjuntos ficticios antes de buscar archivos inexistentes |
 | APK debug | Aprobado | `flutter build apk --debug`; SHA-256 `7cc749ad6e03389e75b45e682cacc5367e5ac4d25c46ac65ccee0f0558036f29` |
 | APK release interno | Aprobado para QA | `flutter build apk --release`; SHA-256 `e1affadadf70b955a65941da18794f2cda46df13820f9185ce6aad99c2f280f9` |
