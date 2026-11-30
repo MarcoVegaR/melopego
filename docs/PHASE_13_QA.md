@@ -100,7 +100,7 @@ se reservan para Fase 14.
 
 | Elemento | Resultado |
 | --- | --- |
-| Rama/árbol | `main` en `d175f141c8813a4899b6da0cb13c7d2c5a1f7fa6`; push confirmado |
+| Rama/árbol | `main`; cierre funcional en `d175f141c8813a4899b6da0cb13c7d2c5a1f7fa6`, documentación de CI en `9f2d776` |
 | Flutter / Dart | 3.50.1 / 3.14.0 stable |
 | JDK / Gradle / Kotlin | OpenJDK 21.0.13 / Gradle 9.5.0 / Kotlin 2.3.20 en Gradle local |
 | Android | compile/target SDK 36; min SDK 24; Build Tools 36.0.0 |
@@ -111,7 +111,7 @@ se reservan para Fase 14.
 | APK release local | Construido para cierre; 79,6 MB; firmado para QA interna |
 | Firma release | Certificado `CN=Android Debug`; no apto para distribución |
 | Dependencias directas | `flutter pub outdated`: todas actualizadas/resolubles |
-| CI | [46430054188](https://github.com/MarcoVegaR/melopego/actions/runs/46430054188) para `d175f14`: calidad/tests y APK debug aprobados; integración omitida por ser push a `main` |
+| CI | [46430054188](https://github.com/MarcoVegaR/melopego/actions/runs/46430054188) para `d175f14` y [46431097608](https://github.com/MarcoVegaR/melopego/actions/runs/46431097608) para el reporte `9f2d776`: ambos verdes en calidad/tests y APK debug; integración omitida por ser push a `main` |
 
 SHA-256 del APK debug:
 `7cc749ad6e03389e75b45e682cacc5367e5ac4d25c46ac65ccee0f0558036f29`.
