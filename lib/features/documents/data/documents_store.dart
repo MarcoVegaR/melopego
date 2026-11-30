@@ -35,6 +35,13 @@ class DocumentsStore extends ChangeNotifier {
 
   Future<List<DocumentRecord>> get documents => _documents ??= _read();
 
+  Future<bool> filesAvailable(List<DocumentFile> files) async {
+    for (final file in files) {
+      if (!await (await resolveFile(file)).exists()) return false;
+    }
+    return files.isNotEmpty;
+  }
+
   Future<List<DocumentRecord>> _read() async {
     final db = await _openDatabase();
     final rows = await db.query(

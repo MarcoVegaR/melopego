@@ -101,7 +101,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: categories.length + 1,
-              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              separatorBuilder: (context, index) => const Divider(height: 12),
               itemBuilder: (context, index) {
                 if (index == 0) {
                   return Column(
@@ -114,40 +114,36 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   );
                 }
                 final category = categories[index - 1];
-                return Card(
+                return ListTile(
                   key: ValueKey(category.id),
-                  child: Column(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.folder_outlined,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: Text(
+                    category.name,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  subtitle: Text(
+                    category.recordCount == 1
+                        ? '1 registro'
+                        : '${category.recordCount} registros',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      ListTile(
-                        leading: Icon(
-                          Icons.folder_outlined,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        title: Text(category.name),
-                        subtitle: Text(
-                          category.recordCount == 1
-                              ? '1 registro'
-                              : '${category.recordCount} registros',
-                        ),
+                      IconButton(
+                        tooltip: 'Editar ${category.name}',
+                        onPressed: _editing
+                            ? null
+                            : () => _edit(category: category),
+                        icon: const Icon(Icons.edit_outlined),
                       ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          IconButton(
-                            tooltip: 'Editar ${category.name}',
-                            onPressed: _editing
-                                ? null
-                                : () => _edit(category: category),
-                            icon: const Icon(Icons.edit_outlined),
-                          ),
-                          IconButton(
-                            tooltip: 'Eliminar ${category.name}',
-                            onPressed: _editing
-                                ? null
-                                : () => _delete(category),
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                        ],
+                      IconButton(
+                        tooltip: 'Eliminar ${category.name}',
+                        onPressed: _editing ? null : () => _delete(category),
+                        icon: const Icon(Icons.delete_outline),
                       ),
                     ],
                   ),

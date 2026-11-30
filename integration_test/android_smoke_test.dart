@@ -844,7 +844,7 @@ void main() {
     await _waitForText(tester, first);
     await _createCard(
       tester,
-      action: 'Nuevo registro',
+      action: 'Nuevo',
       alias: second,
       document: '00123457',
     );
@@ -945,7 +945,7 @@ void main() {
       expect(await db.getVersion(), 6);
       expect((await db.query('bank_cards')).single, _unorganized(original));
 
-      await _tap(tester, find.text('Nuevo registro'));
+      await _tap(tester, find.byTooltip('Nuevo registro'));
       await _tap(tester, find.text('Dirección'));
       await _enter(tester, 'Alias (opcional)', 'Dirección ficticia');
       await _enter(tester, 'Dirección completa', 'Calle de prueba\nPiso dos');
@@ -1091,7 +1091,7 @@ void main() {
     }
 
     Future<void> create(String template) async {
-      await _tap(tester, find.text('Nuevo registro'));
+      await _tap(tester, find.byTooltip('Nuevo registro'));
       await _openVisible(tester, template);
     }
 
@@ -1234,7 +1234,7 @@ void main() {
       await _tap(tester, find.text('Eliminar'));
       expect(find.text('¿Eliminar este registro?'), findsOneWidget);
       await _tap(tester, find.text('Eliminar').last);
-      await _waitForText(tester, 'Nuevo registro');
+      await _waitFor(tester, find.byTooltip('Nuevo registro'));
       expect(find.text('$title editado'), findsNothing);
     }
     for (final table in addedTables) {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/records_read.dart';
 import '../../categories/presentation/category_picker.dart';
+import '../../documents/data/documents_store.dart';
 import '../domain/record_search.dart';
 import '../domain/saved_record.dart';
 import 'record_filters_sheet.dart';
@@ -26,13 +27,14 @@ class SearchableRecords extends StatefulWidget {
     required this.records,
     required this.search,
     required this.empty,
+    required this.documents,
     this.addCard,
   });
 
   final List<SavedRecord> records;
   final RecordSearchState search;
   final Widget empty;
-  // Tarjetas has an inline add action; Inicio uses its existing FAB.
+  final DocumentsStore documents;
   final Widget? addCard;
 
   @override
@@ -58,13 +60,7 @@ class _SearchableRecordsState extends State<SearchableRecords> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    // The shell Scaffold already consumes the keyboard inset in its body.
-    builder: (context, _) =>
-        _buildSearch(View.of(context).viewInsets.bottom > 0),
-  );
-
-  Widget _buildSearch(bool keyboard) => ListenableBuilder(
+  Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([widget.search, widget.search.query]),
     builder: (context, _) {
       final filters = widget.search.value;
@@ -91,20 +87,19 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                   _setFilters(reset);
                 }
               });
-              return _content(query, reset, names, keyboard: keyboard);
+              return _content(query, reset, names);
             }
             return _content(
               query,
               filters,
               names,
-              keyboard: keyboard,
               categoryError: snapshot.hasError,
               categoryLoading: !snapshot.hasData && !snapshot.hasError,
             );
           },
         );
       }
-      return _content(query, filters, const {}, keyboard: keyboard);
+      return _content(query, filters, const {});
     },
   );
 
@@ -112,7 +107,6 @@ class _SearchableRecordsState extends State<SearchableRecords> {
     String query,
     RecordFilters filters,
     Map<int, String> categories, {
-    required bool keyboard,
     bool categoryError = false,
     bool categoryLoading = false,
   }) {
@@ -134,7 +128,10 @@ class _SearchableRecordsState extends State<SearchableRecords> {
     if (home && !active) {
       final favorites = records.where((record) => record.isFavorite).toList();
       final other = records.where((record) => !record.isFavorite).toList();
-      if (favorites.isNotEmpty) items.addAll(['Favoritos', ...favorites]);
+      if (favorites.isNotEmpty) items.add(favorites.take(2).toList());
+      if (favorites.length > 2) {
+        items.addAll(['Más favoritos', ...favorites.skip(2)]);
+      }
       if (other.isNotEmpty) items.addAll(['Mis registros', ...other]);
     } else {
       items.addAll(records);
@@ -147,6 +144,19 @@ class _SearchableRecordsState extends State<SearchableRecords> {
       filters.favoritesOnly,
     ].where((active) => active).length;
     final hasHeader = active || !home || categoryError;
+    Widget tile(SavedRecord record) => SavedRecordTile(
+      key: ValueKey(record.identity),
+      record: record,
+      documents: widget.documents,
+      onTap: () {
+        FocusManager.instance.primaryFocus?.unfocus();
+        if (home) {
+          context.go(record.path);
+        } else {
+          context.push(record.path);
+        }
+      },
+    );
     final content = SafeArea(
       child: Column(
         children: [
@@ -211,17 +221,12 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                     controller: _scroll,
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      8,
-                      16,
-                      home && !keyboard ? 88 : 16,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     itemCount:
                         (hasHeader ? 1 : 0) +
                         (widget.records.isEmpty ? 1 : items.length),
                     separatorBuilder: (context, index) =>
-                        SizedBox(height: home ? 12 : 8),
+                        const SizedBox(height: 4),
                     itemBuilder: (context, index) {
                       if (index == 0 && hasHeader) {
                         return Column(
@@ -317,6 +322,65 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                         return SizedBox(height: 320, child: widget.empty);
                       }
                       final item = items[index - (hasHeader ? 1 : 0)];
+                      if (item is List<SavedRecord>) {
+                        final colors = theme.colorScheme;
+                        return Container(
+                          padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
+                          margin: const EdgeInsetsDirectional.only(
+                            end: 4,
+                            bottom: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.onPrimaryContainer,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: colors.primaryContainer,
+                                offset: const Offset(4, 4),
+                              ),
+                            ],
+                          ),
+                          child: Theme(
+                            data: theme.copyWith(
+                              colorScheme: colors.copyWith(
+                                primary: Colors.white,
+                                onSurface: Colors.white,
+                                onSurfaceVariant: colors.primaryContainer,
+                                outlineVariant: const Color(0xFF7654A0),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Semantics(
+                                  container: true,
+                                  header: true,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Favoritos',
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                              color: colors.primaryContainer,
+                                            ),
+                                      ),
+                                      Text(
+                                        'A mano',
+                                        style: theme.textTheme.headlineSmall
+                                            ?.copyWith(color: Colors.white),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                for (final record in item) tile(record),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
                       if (item is String) {
                         return Semantics(
                           header: true,
@@ -326,41 +390,14 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                           ),
                         );
                       }
-                      final record = item as SavedRecord;
-                      return SavedRecordTile(
-                        key: ValueKey(record.identity),
-                        record: record,
-                        onTap: () {
-                          FocusManager.instance.primaryFocus?.unfocus();
-                          if (home) {
-                            context.go(record.path);
-                          } else {
-                            context.push(record.path);
-                          }
-                        },
-                      );
+                      return tile(item as SavedRecord);
                     },
                   ),
           ),
         ],
       ),
     );
-    if (!home || widget.records.isEmpty) return content;
-    return Scaffold(
-      floatingActionButton: keyboard
-          ? null
-          : FloatingActionButton.extended(
-              backgroundColor: theme.colorScheme.primary,
-              foregroundColor: theme.colorScheme.onPrimary,
-              onPressed: () {
-                FocusManager.instance.primaryFocus?.unfocus();
-                context.go('/records/new');
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Nuevo registro'),
-            ),
-      body: content,
-    );
+    return content;
   }
 
   Widget _chip(String label, VoidCallback remove, {IconData? icon}) =>

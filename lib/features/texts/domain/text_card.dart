@@ -21,14 +21,21 @@ class TextCard extends AdditionalCard {
   String get preview =>
       _brief(content.trim().replaceAll(RegExp(r'\s+'), ' '), 100);
 
+  String? get listExcerpt {
+    if (alias != null) return preview;
+    final remaining = _contentLines.skip(1).join(' ');
+    return remaining.isEmpty ? null : _brief(remaining, 100);
+  }
+
+  Iterable<String> get _contentLines => content
+      .split(RegExp(r'\r\n?|\n'))
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty);
+
   @override
   String get title {
     if (alias case final value?) return value;
-    final firstLine = content
-        .split(RegExp(r'\r\n?|\n'))
-        .map((line) => line.trim())
-        .firstWhere((line) => line.isNotEmpty, orElse: () => 'Texto libre');
-    return _brief(firstLine, 48);
+    return _brief(_contentLines.firstOrNull ?? 'Texto libre', 48);
   }
 
   @override

@@ -41,7 +41,9 @@ class _FavoriteButtonState extends State<FavoriteButton> {
     final favorite = widget.record.isFavorite;
     return IconButton(
       tooltip: favorite ? 'Quitar de favoritos' : 'Agregar a favoritos',
-      color: favorite ? Theme.of(context).colorScheme.primary : null,
+      color: favorite
+          ? Theme.of(context).colorScheme.primary
+          : Theme.of(context).colorScheme.onSurfaceVariant,
       icon: Icon(favorite ? Icons.star : Icons.star_border),
       onPressed: _toggle,
     );

@@ -42,6 +42,7 @@ class CardsScreen extends StatelessWidget {
       additionalCards: additionalCards,
       documents: documents,
       builder: (cards) => SearchableRecords(
+        documents: documents,
         records: cards,
         search: search,
         addCard: add,

@@ -7,14 +7,15 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:pdfrx/pdfrx.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../core/widgets/records_read.dart';
+import '../../../core/widgets/record_detail_header.dart';
 import '../../records/domain/saved_record.dart';
 import '../../records/presentation/record_organization.dart';
-import '../../records/presentation/record_list_tile.dart';
+import '../../records/presentation/saved_records_content.dart';
 import '../data/documents_store.dart';
 import '../domain/document_record.dart';
+import 'document_actions.dart';
 
 class DocumentsScreen extends StatelessWidget {
   const DocumentsScreen({super.key, required this.store});
@@ -80,7 +81,8 @@ class DocumentsScreen extends StatelessWidget {
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
                       itemCount: docs.length,
-                      itemBuilder: (context, index) => _DocumentTile(
+                      itemBuilder: (context, index) => DocumentListTile(
+                        store: store,
                         document: docs[index],
                         onTap: () =>
                             context.push('/documents/${docs[index].id}'),
@@ -91,26 +93,6 @@ class DocumentsScreen extends StatelessWidget {
         );
       },
     ),
-  );
-}
-
-class _DocumentTile extends StatelessWidget {
-  const _DocumentTile({required this.document, required this.onTap});
-  final DocumentRecord document;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => RecordListTile(
-    record: SavedDocument(document),
-    icon: document.type == DocumentType.receipt
-        ? Icons.receipt_long_outlined
-        : Icons.badge_outlined,
-    title: document.title,
-    subtitle: Text(
-      '${document.type == DocumentType.receipt ? 'Comprobante de pago' : 'Documento personal'} · ${document.files.length} ${document.files.length == 1 ? 'archivo' : 'archivos'}',
-    ),
-    fullText: () => '',
-    onTap: onTap,
   );
 }
 
@@ -472,6 +454,12 @@ class DocumentScreen extends StatelessWidget {
     read: () => store.documents,
     builder: (context, snapshot) {
       final docs = snapshot.data;
+      if (snapshot.hasError) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Documento')),
+          body: RecordReadFailure(retry: store.refresh),
+        );
+      }
       if (docs == null) {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
@@ -484,7 +472,7 @@ class DocumentScreen extends StatelessWidget {
       final document = matches.first;
       return Scaffold(
         appBar: AppBar(
-          title: Text(document.title),
+          title: const Text('Documento'),
           actions: [
             FavoriteButton(record: SavedDocument(document)),
             PopupMenuButton<String>(
@@ -536,11 +524,16 @@ class DocumentScreen extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              document.type == DocumentType.receipt
+            RecordDetailHeader(
+              title: document.title,
+              icon: document.type == DocumentType.receipt
+                  ? Icons.receipt_long_outlined
+                  : Icons.badge_outlined,
+              subtitle: document.alias == null
+                  ? null
+                  : document.type == DocumentType.receipt
                   ? 'Comprobante de pago'
                   : 'Documento personal',
-              style: Theme.of(context).textTheme.titleMedium,
             ),
             if (document.documentDate != null)
               Text(
@@ -559,64 +552,22 @@ class DocumentScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(document.note!),
               ),
-            RecordOrganizationSection(categoryId: document.categoryId),
             for (final file in document.files) ...[
               const SizedBox(height: 12),
-              _DocumentFileView(file: file),
-              TextButton.icon(
-                onPressed: () async {
-                  final resolved = await store.resolveFile(file);
-                  await SharePlus.instance.share(
-                    ShareParams(
-                      files: [
-                        XFile(
-                          resolved.path,
-                          mimeType: file.mimeType,
-                          name: file.name.isEmpty
-                              ? path.basename(file.path)
-                              : file.name,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.share_outlined),
-                label: const Text('Compartir archivo'),
+              _DocumentFileView(
+                key: ValueKey(file.path),
+                file: file,
+                store: store,
               ),
             ],
             if (document.files.length > 1)
               FilledButton.icon(
-                onPressed: () async {
-                  try {
-                    final files = <XFile>[];
-                    for (final file in document.files) {
-                      final resolved = await store.resolveFile(file);
-                      files.add(
-                        XFile(
-                          resolved.path,
-                          mimeType: file.mimeType,
-                          name: file.name.isEmpty
-                              ? path.basename(file.path)
-                              : file.name,
-                        ),
-                      );
-                    }
-                    await SharePlus.instance.share(ShareParams(files: files));
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'No se pudieron preparar los archivos para compartir.',
-                          ),
-                        ),
-                      );
-                    }
-                  }
-                },
+                onPressed: () =>
+                    shareDocumentFiles(context, store, document.files),
                 icon: const Icon(Icons.share),
                 label: const Text('Compartir todos los archivos'),
               ),
+            RecordOrganizationSection(categoryId: document.categoryId),
           ],
         ),
       );
@@ -624,34 +575,74 @@ class DocumentScreen extends StatelessWidget {
   );
 }
 
-class _DocumentFileView extends StatelessWidget {
-  const _DocumentFileView({required this.file});
+class _DocumentFileView extends StatefulWidget {
+  const _DocumentFileView({super.key, required this.file, required this.store});
   final DocumentFile file;
+  final DocumentsStore store;
   @override
-  Widget build(BuildContext context) {
-    final future = DocumentsStore().resolveFile(file);
-    if (file.mimeType == 'application/pdf') {
-      return FutureBuilder<File>(
-        future: future,
-        builder: (context, snapshot) => snapshot.data == null
-            ? const SizedBox(
-                height: 160,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            : SizedBox(height: 460, child: PdfViewer.file(snapshot.data!.path)),
-      );
-    }
-    return FutureBuilder<File>(
-      future: future,
-      builder: (context, snapshot) => snapshot.data == null
-          ? const SizedBox(
-              height: 160,
-              child: Center(child: CircularProgressIndicator()),
-            )
-          : ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.file(snapshot.data!, fit: BoxFit.contain),
-            ),
-    );
+  State<_DocumentFileView> createState() => _DocumentFileViewState();
+}
+
+class _DocumentFileViewState extends State<_DocumentFileView> {
+  late final _file = _findFile();
+
+  Future<File?> _findFile() async {
+    final file = await widget.store.resolveFile(widget.file);
+    return await file.exists() ? file : null;
   }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<File?>(
+    future: _file,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const SizedBox(
+          height: 120,
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
+      final file = snapshot.data;
+      if (file == null) {
+        return const Card(
+          child: ListTile(title: Text('Archivo no disponible')),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.file.mimeType == 'application/pdf')
+            SizedBox(
+              height: 420,
+              child: PdfViewer.file(
+                file.path,
+                params: PdfViewerParams(
+                  errorBannerBuilder: (context, error, stack, document) =>
+                      const Center(child: Text('No se pudo mostrar el PDF.')),
+                ),
+              ),
+            )
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.file(
+                file,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stack) => const ListTile(
+                  title: Text('No se pudo mostrar la imagen.'),
+                ),
+              ),
+            ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: FilledButton.icon(
+              onPressed: () =>
+                  shareDocumentFiles(context, widget.store, [widget.file]),
+              icon: const Icon(Icons.share_outlined),
+              label: const Text('Compartir archivo'),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }

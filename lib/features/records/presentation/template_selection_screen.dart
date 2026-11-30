@@ -35,7 +35,7 @@ enum _RecordTemplate {
   documents(
     'Documentos',
     'Comprobantes de pago e identificaciones.',
-    Icons.description_outlined,
+    Icons.folder_copy_outlined,
     route: '/documents/new',
   );
 
@@ -102,15 +102,25 @@ class TemplateSelectionScreen extends StatelessWidget {
                 onTap: template.route == null
                     ? null
                     : () => _open(context, template.route!),
-                leading: Icon(template.icon, color: colors.onPrimaryContainer),
-                title: Text(
-                  template.title,
-                  style: TextStyle(color: colors.onSurface),
+                leading: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(9),
+                    child: Icon(
+                      template.icon,
+                      color: colors.onPrimaryContainer,
+                    ),
+                  ),
                 ),
+                trailing: const Icon(Icons.chevron_right),
+                title: Text(template.title, style: theme.textTheme.titleMedium),
                 subtitle: Text(
                   template.route == null
                       ? '${template.description}\nPróximamente'
-                      : '${template.description}\nDisponible',
+                      : template.description,
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
                 minVerticalPadding: 8,

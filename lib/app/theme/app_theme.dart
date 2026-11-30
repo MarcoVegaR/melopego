@@ -4,11 +4,12 @@ const _primary = Color(0xFF7C3AED);
 const _pressed = Color(0xFF6D28D9);
 const _container = Color(0xFFEDE9FE);
 const _onContainer = Color(0xFF4C1D95);
-const _background = Color(0xFFFAFAFA);
-const _foreground = Color(0xFF18181B);
-const _muted = Color(0xFFF4F4F5);
-const _mutedForeground = Color(0xFF62626C);
-const _border = Color(0xFFE4E4E7);
+const _background = Color(0xFFFAF8FC);
+const _foreground = Color(0xFF211932);
+const _muted = Color(0xFFF1EBF7);
+const _mutedForeground = Color(0xFF62596D);
+const _border = Color(0xFFE6DFEB);
+const _inkViolet = Color(0xFF38206A);
 
 final _scheme = ColorScheme.fromSeed(seedColor: _primary).copyWith(
   primary: _primary,
@@ -35,6 +36,12 @@ final appTheme = ThemeData(
   useMaterial3: true,
   colorScheme: _scheme,
   scaffoldBackgroundColor: _background,
+  textTheme: const TextTheme(
+    headlineSmall: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -.55),
+    titleLarge: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -.3),
+    titleMedium: TextStyle(fontWeight: FontWeight.w600),
+    labelLarge: TextStyle(fontWeight: FontWeight.w600),
+  ),
   appBarTheme: const AppBarTheme(
     backgroundColor: _background,
     foregroundColor: _foreground,
@@ -42,6 +49,12 @@ final appTheme = ThemeData(
     elevation: 0,
     scrolledUnderElevation: 0,
     centerTitle: false,
+    titleTextStyle: TextStyle(
+      color: _foreground,
+      fontWeight: FontWeight.w700,
+      fontSize: 21,
+      letterSpacing: -.45,
+    ),
   ),
   navigationBarTheme: const NavigationBarThemeData(
     backgroundColor: Colors.white,
@@ -54,7 +67,11 @@ final appTheme = ThemeData(
     style: ButtonStyle(
       shape: const WidgetStatePropertyAll(_shape),
       backgroundColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.pressed) ? _pressed : null,
+        (states) => states.contains(WidgetState.disabled)
+            ? null
+            : states.contains(WidgetState.pressed)
+            ? _pressed
+            : _inkViolet,
       ),
     ),
   ),
@@ -62,7 +79,7 @@ final appTheme = ThemeData(
     style: OutlinedButton.styleFrom(shape: _shape),
   ),
   textButtonTheme: TextButtonThemeData(
-    style: TextButton.styleFrom(shape: _shape),
+    style: TextButton.styleFrom(shape: _shape, minimumSize: const Size(48, 48)),
   ),
   inputDecorationTheme: const InputDecorationTheme(
     border: _fieldBorder,

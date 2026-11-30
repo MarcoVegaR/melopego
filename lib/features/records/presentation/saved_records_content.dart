@@ -8,6 +8,7 @@ import '../../cards/domain/bank_card.dart';
 import '../../cards/presentation/bank_card_list_item.dart';
 import '../../documents/data/documents_store.dart';
 import '../../documents/domain/document_record.dart' as import_document;
+import '../../documents/presentation/document_actions.dart';
 import '../../payments/domain/payment_card.dart';
 import '../../texts/domain/text_card.dart';
 import '../data/additional_cards_store.dart';
@@ -24,6 +25,7 @@ class SavedRecordsContent extends StatelessWidget {
     required this.additionalCards,
     required this.documents,
     required this.builder,
+    this.frame,
   });
 
   final BankCardsStore bankCards;
@@ -31,6 +33,10 @@ class SavedRecordsContent extends StatelessWidget {
   final AdditionalCardsStore additionalCards;
   final DocumentsStore documents;
   final Widget Function(List<SavedRecord>) builder;
+  final Widget Function(Widget body, bool hasRecords)? frame;
+
+  Widget _frame(Widget body, {bool hasRecords = false}) =>
+      frame?.call(body, hasRecords) ?? body;
 
   @override
   Widget build(BuildContext context) => RecordsRead<BankCard>(
@@ -56,13 +62,15 @@ class SavedRecordsContent extends StatelessWidget {
                 addressError ||
                 additionalError ||
                 documentsError) {
-              return RecordReadFailure(
-                retry: () {
-                  if (bankError) bankCards.refresh();
-                  if (addressError) addressCards.refresh();
-                  if (additionalError) additionalCards.refresh();
-                  if (documentsError) documents.refresh();
-                },
+              return _frame(
+                RecordReadFailure(
+                  retry: () {
+                    if (bankError) bankCards.refresh();
+                    if (addressError) addressCards.refresh();
+                    if (additionalError) additionalCards.refresh();
+                    if (documentsError) documents.refresh();
+                  },
+                ),
               );
             }
             if ((
@@ -88,10 +96,10 @@ class SavedRecordsContent extends StatelessWidget {
                       readFinished(addresses) &&
                       readFinished(additional) &&
                       readFinished(documentSnapshot))) {
-                return builder(records);
+                return _frame(builder(records), hasRecords: records.isNotEmpty);
               }
             }
-            return const Center(child: CircularProgressIndicator());
+            return _frame(const Center(child: CircularProgressIndicator()));
           },
         ),
       ),
@@ -100,10 +108,16 @@ class SavedRecordsContent extends StatelessWidget {
 }
 
 class SavedRecordTile extends StatelessWidget {
-  const SavedRecordTile({super.key, required this.record, required this.onTap});
+  const SavedRecordTile({
+    super.key,
+    required this.record,
+    required this.onTap,
+    required this.documents,
+  });
 
   final SavedRecord record;
   final VoidCallback onTap;
+  final DocumentsStore documents;
 
   @override
   Widget build(BuildContext context) => switch (record) {
@@ -129,50 +143,140 @@ class SavedRecordTile extends StatelessWidget {
       record: record,
       icon: additionalCardIcon(card),
       title: card.title,
-      subtitle: Text(
-        switch (card) {
-          PaymentCard(:final methodName, :final holder) =>
-            holder != null && card.alias != null
-                ? '$methodName · $holder'
-                : methodName,
-          TextCard(:final preview) => 'Texto libre · $preview',
-          _ => card.kind.label,
-        },
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
+      subtitle: card is TextCard
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Texto libre'),
+                if (card.listExcerpt case final excerpt?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          left: BorderSide(
+                            color: Theme.of(context).colorScheme.primary,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          excerpt,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            )
+          : Text(
+              switch (card) {
+                PaymentCard(:final methodName, :final holder) =>
+                  holder != null && card.alias != null
+                      ? '$methodName · $holder'
+                      : methodName,
+                _ => card.kind.label,
+              },
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
       fullText: () => card.formattedText,
       onTap: onTap,
       isFreeText: card is TextCard,
     ),
     SavedDocument(:final document) => DocumentListTile(
+      store: documents,
       document: document,
       onTap: onTap,
     ),
   };
 }
 
-class DocumentListTile extends StatelessWidget {
+class DocumentListTile extends StatefulWidget {
   const DocumentListTile({
     super.key,
     required this.document,
+    required this.store,
     required this.onTap,
   });
 
   final import_document.DocumentRecord document;
+  final DocumentsStore store;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => RecordListTile(
-    record: SavedDocument(document),
-    icon: document.type == import_document.DocumentType.receipt
-        ? Icons.receipt_long_outlined
-        : Icons.badge_outlined,
-    title: document.title,
-    subtitle: Text(
-      '${document.type == import_document.DocumentType.receipt ? 'Comprobante de pago' : 'Documento personal'} · ${document.files.length} ${document.files.length == 1 ? 'archivo' : 'archivos'}',
-    ),
-    fullText: () => '',
-    onTap: onTap,
+  State<DocumentListTile> createState() => _DocumentListTileState();
+}
+
+class _DocumentListTileState extends State<DocumentListTile> {
+  late Future<bool> _available = widget.store.filesAvailable(
+    widget.document.files,
+  );
+
+  @override
+  void didUpdateWidget(DocumentListTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.document != oldWidget.document ||
+        widget.store != oldWidget.store) {
+      _available = widget.store.filesAvailable(widget.document.files);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _available,
+    builder: (context, snapshot) {
+      final document = widget.document;
+      final missing =
+          snapshot.connectionState == ConnectionState.done &&
+          snapshot.data != true;
+      return RecordListTile(
+        record: SavedDocument(document),
+        icon: document.type == import_document.DocumentType.receipt
+            ? Icons.receipt_long_outlined
+            : Icons.badge_outlined,
+        title: document.title,
+        subtitle: Text(
+          [
+            if (document.alias != null)
+              document.type == import_document.DocumentType.receipt
+                  ? 'Comprobante de pago'
+                  : 'Documento personal',
+            if (document.documentDate case final date?)
+              MaterialLocalizations.of(context).formatCompactDate(date),
+            if (document.amount case final amount?)
+              '$amount ${document.currency?.code ?? ''}'.trimRight(),
+            if (missing)
+              document.files.length > 1
+                  ? 'Faltan archivos'
+                  : 'Archivo no disponible'
+            else
+              '${document.files.length} ${document.files.length == 1 ? 'archivo' : 'archivos'}',
+          ].join(' · '),
+        ),
+        fileActions: snapshot.connectionState != ConnectionState.done || missing
+            ? null
+            : Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.primary,
+                  ),
+                  onPressed: () =>
+                      shareDocumentFiles(context, widget.store, document.files),
+                  icon: const Icon(Icons.share_outlined, size: 18),
+                  label: Text(
+                    document.files.length == 1
+                        ? 'Compartir archivo'
+                        : 'Compartir archivos',
+                  ),
+                ),
+              ),
+        onTap: widget.onTap,
+      );
+    },
   );
 }

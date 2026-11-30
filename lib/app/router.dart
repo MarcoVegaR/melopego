@@ -64,28 +64,12 @@ GoRouter createRouter(
           final index = selectedIndex < 0 ? 0 : selectedIndex;
 
           return Scaffold(
-            appBar: AppBar(
-              automaticallyImplyLeading: false,
-              title: Row(
-                children: [
-                  if (index == 0) ...[
-                    Image.asset(
-                      'assets/branding/melopego.png',
-                      width: 40,
-                      height: 40,
-                      excludeFromSemantics: true,
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Flexible(
-                    child: Text(
-                      _destinations[index].title,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            appBar: index == 0
+                ? null
+                : AppBar(
+                    automaticallyImplyLeading: false,
+                    title: Text(_destinations[index].title),
                   ),
-                ],
-              ),
-            ),
             body: child,
             bottomNavigationBar: NavigationBar(
               selectedIndex: index,

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/record_field_tile.dart';
+import '../../../core/widgets/record_detail_header.dart';
 import '../../../core/widgets/records_read.dart';
 import '../../../core/widgets/text_actions.dart';
 import '../../billing/domain/billing_card.dart';
@@ -142,16 +143,10 @@ class _AdditionalDetailState extends State<_AdditionalDetail> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                backgroundColor: theme.colorScheme.primaryContainer,
-                foregroundColor: theme.colorScheme.onPrimaryContainer,
-                child: Icon(additionalCardIcon(card)),
-              ),
-              title: Text(card.title, style: theme.textTheme.headlineSmall),
+            RecordDetailHeader(
+              icon: additionalCardIcon(card),
+              title: card.title,
             ),
-            RecordOrganizationSection(categoryId: record.categoryId),
             Card(
               child: isText
                   ? Padding(
@@ -187,23 +182,38 @@ class _AdditionalDetailState extends State<_AdditionalDetail> {
                       ],
                     ),
             ),
-            const SizedBox(height: 16),
-            OverflowBar(
-              spacing: 8,
-              overflowSpacing: 8,
-              alignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => copyRecordText(context, card.formattedText),
-                  icon: const Icon(Icons.content_copy_outlined),
-                  label: Text(isText ? 'Copiar' : 'Copiar todo'),
-                ),
-                FilledButton.icon(
-                  onPressed: () => shareRecordText(context, card.formattedText),
-                  icon: const Icon(Icons.share_outlined),
-                  label: Text(isText ? 'Compartir' : 'Compartir todo'),
-                ),
-              ],
+            RecordOrganizationSection(categoryId: record.categoryId),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: OverflowBar(
+          spacing: 8,
+          overflowSpacing: 8,
+          alignment: MainAxisAlignment.end,
+          children: [
+            OutlinedButton.icon(
+              style: isText
+                  ? OutlinedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.onPrimaryContainer,
+                      foregroundColor: theme.colorScheme.onPrimary,
+                    )
+                  : null,
+              onPressed: () => copyRecordText(context, card.formattedText),
+              icon: const Icon(Icons.content_copy_outlined),
+              label: Text(isText ? 'Copiar' : 'Copiar todo'),
+            ),
+            FilledButton.icon(
+              style: isText
+                  ? FilledButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      foregroundColor: theme.colorScheme.onPrimaryContainer,
+                    )
+                  : null,
+              onPressed: () => shareRecordText(context, card.formattedText),
+              icon: const Icon(Icons.share_outlined),
+              label: Text(isText ? 'Compartir' : 'Compartir todo'),
             ),
           ],
         ),

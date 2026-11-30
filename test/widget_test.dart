@@ -24,8 +24,16 @@ import 'package:melopego/features/records/presentation/saved_records_content.dar
 import 'package:melopego/features/texts/domain/text_card.dart';
 
 class _MemoryDocuments extends DocumentsStore {
+  _MemoryDocuments([this.items = const []]);
+
+  final List<document_record.DocumentRecord> items;
+
   @override
-  Future<List<document_record.DocumentRecord>> get documents async => const [];
+  Future<List<document_record.DocumentRecord>> get documents async => items;
+
+  @override
+  Future<bool> filesAvailable(List<document_record.DocumentFile> files) async =>
+      files.every((file) => file.name != 'ausente.pdf');
 }
 
 class _MemoryAdditionalCards extends AdditionalCardsStore {
@@ -253,6 +261,7 @@ Future<_MemoryBankCards> _pumpApp(
   _MemoryAddresses? addresses,
   _MemoryAdditionalCards? additional,
   OrganizationStore? organization,
+  _MemoryDocuments? documents,
 }) async {
   final store = _MemoryBankCards();
   addTearDown(store.dispose);
@@ -260,15 +269,15 @@ Future<_MemoryBankCards> _pumpApp(
   addTearDown(addressStore.dispose);
   final additionalStore = additional ?? _MemoryAdditionalCards();
   addTearDown(additionalStore.dispose);
-  final documents = _MemoryDocuments();
-  addTearDown(documents.dispose);
+  final documentStore = documents ?? _MemoryDocuments();
+  addTearDown(documentStore.dispose);
   await tester.pumpWidget(
     MeloPegoApp(
       bankCards: store,
       addressCards: addressStore,
       additionalCards: additionalStore,
       organization: organization,
-      documents: documents,
+      documents: documentStore,
     ),
   );
   await tester.pumpAndSettle();
@@ -370,7 +379,7 @@ void main() {
       await _tap(tester, find.text('Aplicar filtros'));
       expect(find.byTooltip('Filtros (3 activos)'), findsOneWidget);
       expect(find.text('1 resultado'), findsOneWidget);
-      await _tap(tester, find.text('Nuevo registro'));
+      await _tap(tester, find.byTooltip('Nuevo registro'));
       await _tap(tester, find.text('Texto libre'));
       expect(find.text('Sin categoría'), findsOneWidget);
       await _enter(tester, 'Contenido', 'Borrador ficticio');
@@ -479,11 +488,11 @@ void main() {
     );
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
-    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byTooltip('Nuevo registro'), findsNothing);
     expect(find.text('1 resultado'), findsOneWidget);
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.byTooltip('Nuevo registro'), findsOneWidget);
     await _tap(tester, find.byTooltip('Filtros'));
     await _tap(tester, find.text('Todas las categorías').last);
     await _tap(
@@ -625,6 +634,7 @@ void main() {
         note,
       );
       await _tap(tester, find.text('Guardar texto'));
+      await tester.scrollUntilVisible(find.text('Organización'), 150);
       expect(find.text('Trabajo'), findsOneWidget);
       expect(find.text('Organización'), findsOneWidget);
       final saved = (await records.cards).single;
@@ -763,6 +773,52 @@ void main() {
     expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
   });
 
+  testWidgets(
+    'Un documento ofrece compartir archivos desde los tres listados',
+    (tester) async {
+      await _pumpApp(
+        tester,
+        documents: _MemoryDocuments(const [
+          document_record.DocumentRecord(
+            id: 1,
+            type: document_record.DocumentType.receipt,
+            alias: 'Comprobante ficticio',
+            amount: '12',
+            currency: document_record.DocumentCurrency.usd,
+            files: [
+              document_record.DocumentFile(
+                path: 'documents/files/ejemplo.pdf',
+                mimeType: 'application/pdf',
+                size: 100,
+              ),
+            ],
+          ),
+          document_record.DocumentRecord(
+            id: 2,
+            type: document_record.DocumentType.personal,
+            alias: 'Documento ficticio sin adjunto',
+            files: [
+              document_record.DocumentFile(
+                path: 'documents/files/ausente.pdf',
+                name: 'ausente.pdf',
+                mimeType: 'application/pdf',
+                size: 100,
+              ),
+            ],
+          ),
+        ]),
+      );
+      for (final destination in ['Inicio', 'Tarjetas', 'Documentos']) {
+        await _tap(tester, find.text(destination));
+        expect(find.text('Comprobante ficticio'), findsOneWidget);
+        expect(find.textContaining('12 USD'), findsOneWidget);
+        expect(find.text('Compartir archivo'), findsOneWidget);
+        expect(find.textContaining('Archivo no disponible'), findsOneWidget);
+        expect(find.byTooltip('Copiar todo'), findsNothing);
+      }
+    },
+  );
+
   testWidgets('Una ruta desconocida ofrece volver al inicio', (tester) async {
     await _pumpApp(tester);
 
@@ -788,7 +844,7 @@ void main() {
     expect(find.text('¿Qué deseas guardar?'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.textContaining('Próximamente'), findsNothing);
-    expect(find.textContaining('Disponible'), findsNWidgets(6));
+    expect(find.textContaining('Disponible'), findsNothing);
     expect(find.text('Datos bancarios'), findsOneWidget);
     expect(find.text('Pago Móvil'), findsNothing);
     expect(find.text('Cuenta bancaria'), findsNothing);
@@ -970,7 +1026,7 @@ void main() {
     store.retry.complete([]);
     await tester.pumpAndSettle();
     expect(find.text('Crear primer registro'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byTooltip('Nuevo registro'), findsNothing);
   });
 
   testWidgets('Inicio desplaza registros largos sin tapar el último', (
@@ -1012,14 +1068,14 @@ void main() {
       of: last,
       matching: find.byTooltip('Compartir todo'),
     );
-    final add = find.byType(FloatingActionButton);
-    final position = tester.state<ScrollableState>(_verticalScroll).position;
-    position.jumpTo(position.maxScrollExtent);
+    final add = find.byTooltip('Nuevo registro');
+    await tester.scrollUntilVisible(share, 150, scrollable: _verticalScroll);
     await tester.pumpAndSettle();
     expect(
-      tester.getBottomRight(share).dy,
-      lessThan(tester.getTopLeft(add).dy),
+      tester.getBottomRight(add).dy,
+      lessThan(tester.getTopLeft(share).dy),
     );
+    expect(share.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _tap(tester, add);
     expect(find.text('¿Qué deseas guardar?'), findsOneWidget);

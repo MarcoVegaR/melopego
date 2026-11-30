@@ -31,7 +31,44 @@ class HomeScreen extends StatelessWidget {
       addressCards: addressCards,
       additionalCards: additionalCards,
       documents: documents,
+      frame: (body, hasRecords) => LayoutBuilder(
+        builder: (context, _) => Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            title: Row(
+              children: [
+                Image.asset(
+                  'assets/branding/melopego.png',
+                  width: 36,
+                  height: 36,
+                  excludeFromSemantics: true,
+                ),
+                const SizedBox(width: 8),
+                const Flexible(
+                  child: Text('MeloPego', overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
+            actions: [
+              if (hasRecords && View.of(context).viewInsets.bottom == 0)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: Tooltip(
+                    message: 'Nuevo registro',
+                    child: TextButton.icon(
+                      onPressed: () => context.go('/records/new'),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Nuevo'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          body: body,
+        ),
+      ),
       builder: (cards) => SearchableRecords(
+        documents: documents,
         records: cards,
         search: search,
         empty: _buildEmpty(context),
