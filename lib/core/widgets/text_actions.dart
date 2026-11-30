@@ -3,7 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 const _channel = MethodChannel('melopego/sharing');
 
-Future<void> copyRecordText(BuildContext context, String text) async {
+Future<void> copyRecordText(
+  BuildContext context,
+  String text, {
+  String confirmation = 'Registro copiado',
+}) async {
   try {
     await Clipboard.setData(ClipboardData(text: text));
   } on PlatformException {
@@ -20,7 +24,7 @@ Future<void> copyRecordText(BuildContext context, String text) async {
   } on PlatformException {
     // Copy already succeeded. Use the in-app confirmation.
   }
-  if (context.mounted && !showsPreview) _feedback(context, 'Copiado');
+  if (context.mounted && !showsPreview) _feedback(context, confirmation);
 }
 
 Future<void> shareRecordText(BuildContext context, String text) async {

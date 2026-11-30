@@ -233,29 +233,53 @@ class _DocumentListTileState extends State<DocumentListTile> {
       final missing =
           snapshot.connectionState == ConnectionState.done &&
           snapshot.data != true;
+      final localizations = MaterialLocalizations.of(context);
+      final amountParts = document.amount?.split('.');
+      final whole = amountParts == null
+          ? null
+          : int.tryParse(amountParts.first);
+      final amount = whole == null
+          ? document.amount
+          : [
+              localizations.formatDecimal(whole),
+              if (amountParts!.length == 2) amountParts.last,
+            ].join(',');
+      final contextLine = [
+        if (document.alias != null)
+          document.type == import_document.DocumentType.receipt
+              ? 'Comprobante de pago'
+              : 'Documento personal',
+        if (document.documentDate case final date?)
+          localizations.formatCompactDate(date),
+      ].join(' · ');
       return RecordListTile(
         record: SavedDocument(document),
         icon: document.type == import_document.DocumentType.receipt
             ? Icons.receipt_long_outlined
             : Icons.badge_outlined,
         title: document.title,
-        subtitle: Text(
-          [
-            if (document.alias != null)
-              document.type == import_document.DocumentType.receipt
-                  ? 'Comprobante de pago'
-                  : 'Documento personal',
-            if (document.documentDate case final date?)
-              MaterialLocalizations.of(context).formatCompactDate(date),
-            if (document.amount case final amount?)
-              '$amount ${document.currency?.code ?? ''}'.trimRight(),
-            if (missing)
-              document.files.length > 1
-                  ? 'Faltan archivos'
-                  : 'Archivo no disponible'
-            else
-              '${document.files.length} ${document.files.length == 1 ? 'archivo' : 'archivos'}',
-          ].join(' · '),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (contextLine.isNotEmpty) Text(contextLine),
+            Text(
+              [
+                if (amount != null)
+                  '$amount ${document.currency?.code ?? ''}'.trimRight(),
+                if (missing)
+                  document.files.length > 1
+                      ? 'Faltan archivos'
+                      : 'Archivo no disponible'
+                else
+                  '${document.files.length} ${document.files.length == 1 ? 'archivo' : 'archivos'}',
+              ].join(' · '),
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: missing
+                    ? Theme.of(context).colorScheme.error
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
         fileActions: snapshot.connectionState != ConnectionState.done || missing
             ? null
@@ -263,7 +287,9 @@ class _DocumentListTileState extends State<DocumentListTile> {
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton.icon(
                   style: TextButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant,
                   ),
                   onPressed: () =>
                       shareDocumentFiles(context, widget.store, document.files),

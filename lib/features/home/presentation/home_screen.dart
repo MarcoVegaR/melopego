@@ -31,43 +31,34 @@ class HomeScreen extends StatelessWidget {
       addressCards: addressCards,
       additionalCards: additionalCards,
       documents: documents,
-      frame: (body, hasRecords) => LayoutBuilder(
-        builder: (context, _) => Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            title: Row(
-              children: [
-                Image.asset(
-                  'assets/branding/melopego.png',
-                  width: 36,
-                  height: 36,
-                  excludeFromSemantics: true,
+      frame: (body, _) => Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: Row(
+            children: [
+              const ExcludeSemantics(
+                child: SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: FittedBox(child: _OrganizedCards()),
                 ),
-                const SizedBox(width: 8),
-                const Flexible(
-                  child: Text('MeloPego', overflow: TextOverflow.ellipsis),
-                ),
-              ],
-            ),
-            actions: [
-              if (hasRecords && View.of(context).viewInsets.bottom == 0)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: Tooltip(
-                    message: 'Nuevo registro',
-                    child: TextButton.icon(
-                      onPressed: () => context.go('/records/new'),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Nuevo'),
-                    ),
-                  ),
-                ),
+              ),
+              const SizedBox(width: 8),
+              const Flexible(
+                child: Text('MeloPego', overflow: TextOverflow.ellipsis),
+              ),
             ],
           ),
-          body: body,
         ),
+        body: body,
       ),
       builder: (cards) => SearchableRecords(
+        home: true,
+        createAction: FilledButton.icon(
+          onPressed: () => context.go('/records/new'),
+          icon: const Icon(Icons.add),
+          label: const Text('Nuevo registro'),
+        ),
         documents: documents,
         records: cards,
         search: search,
@@ -102,7 +93,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Guarda tu información frecuente y compártela en segundos.',
+                        'Guarda datos de Pago Móvil, direcciones o textos para copiarlos y compartirlos cuando los necesites.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: colors.onSurfaceVariant,

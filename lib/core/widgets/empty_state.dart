@@ -21,50 +21,39 @@ class EmptyState extends StatelessWidget {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
         children: [
           Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: colors.primaryContainer,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Icon(icon, color: colors.onPrimaryContainer),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(title, style: theme.textTheme.headlineSmall),
-                      const SizedBox(height: 8),
-                      Text(
-                        description,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      if (action case final button?) ...[
-                        const SizedBox(height: 16),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: button,
-                        ),
-                      ],
-                    ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Icon(icon, color: colors.onPrimaryContainer),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Semantics(
+                    header: true,
+                    child: Text(title, style: theme.textTheme.titleLarge),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    description,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  if (action case final button?) ...[
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: button,
+                    ),
+                  ],
+                ],
               ),
             ),
           ),

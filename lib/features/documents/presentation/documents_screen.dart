@@ -9,9 +9,11 @@ import 'package:path/path.dart' as path;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../../core/widgets/records_read.dart';
+import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/record_detail_header.dart';
 import '../../records/domain/saved_record.dart';
 import '../../records/presentation/record_organization.dart';
+import '../../records/presentation/record_create_bar.dart';
 import '../../records/presentation/saved_records_content.dart';
 import '../data/documents_store.dart';
 import '../domain/document_record.dart';
@@ -41,45 +43,23 @@ class DocumentsScreen extends StatelessWidget {
         if (docs == null) {
           return const Center(child: CircularProgressIndicator());
         }
+        final create = FilledButton.icon(
+          onPressed: () => context.push('/documents/new'),
+          icon: const Icon(Icons.add),
+          label: const Text('Nuevo documento'),
+        );
         return Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Comprobantes e identificaciones guardados en este dispositivo.',
-                    ),
-                  ),
-                  IconButton.filled(
-                    tooltip: 'Agregar documento',
-                    onPressed: () => context.push('/documents/new'),
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-            ),
             Expanded(
               child: docs.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.description_outlined, size: 48),
-                          const SizedBox(height: 12),
-                          const Text('Aún no hay documentos'),
-                          const SizedBox(height: 8),
-                          FilledButton.icon(
-                            onPressed: () => context.push('/documents/new'),
-                            icon: const Icon(Icons.add),
-                            label: const Text('Agregar documento'),
-                          ),
-                        ],
-                      ),
+                  ? EmptyState(
+                      icon: Icons.description_outlined,
+                      title: 'Aún no hay documentos',
+                      description: 'Guarda comprobantes e identificaciones en este dispositivo.',
+                      action: create,
                     )
                   : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       itemCount: docs.length,
                       itemBuilder: (context, index) => DocumentListTile(
                         store: store,
@@ -89,6 +69,7 @@ class DocumentsScreen extends StatelessWidget {
                       ),
                     ),
             ),
+            if (docs.isNotEmpty) RecordCreateBar(action: create),
           ],
         );
       },
@@ -112,6 +93,7 @@ class DocumentForm extends StatefulWidget {
 
 class _DocumentFormState extends State<DocumentForm> {
   final _formKey = GlobalKey<FormState>();
+  final _scroll = ScrollController();
   final _alias = TextEditingController();
   final _amount = TextEditingController();
   final _recipient = TextEditingController();
@@ -126,6 +108,7 @@ class _DocumentFormState extends State<DocumentForm> {
   bool _loading = false;
   bool _saving = false;
   String? _error;
+  String? _fileError;
 
   @override
   void initState() {
@@ -163,20 +146,30 @@ class _DocumentFormState extends State<DocumentForm> {
     try {
       if (camera) {
         final image = await ImagePicker().pickImage(source: ImageSource.camera);
+        if (!mounted) return;
         if (image != null) _pending.add(File(image.path));
       } else {
         final result = await FilePicker.pickFiles(
           type: FileType.custom,
           allowedExtensions: const ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'],
         );
+        if (!mounted) return;
         for (final file in result) {
           if (file.path != null) _pending.add(File(file.path!));
         }
       }
-      setState(() => _error = null);
+      setState(() => _fileError = null);
     } on PlatformException {
-      setState(() => _error = 'No se pudo seleccionar el archivo.');
+      if (mounted) {
+        setState(() => _fileError = 'No se pudo seleccionar el archivo.');
+      }
     }
+  }
+
+  void _showFileError(String message) {
+    FocusScope.of(context).unfocus();
+    setState(() => _fileError = message);
+    _scroll.jumpTo(0);
   }
 
   Future<void> _save() async {
@@ -184,13 +177,19 @@ class _DocumentFormState extends State<DocumentForm> {
     final files = [
       ...?_original?.files.where((f) => !_removed.contains(f.path)),
     ];
-    if (files.length + _pending.length > 10) {
-      setState(() => _error = 'Puedes agregar hasta 10 archivos.');
+    final fileCount = files.length + _pending.length;
+    if (fileCount == 0) {
+      _showFileError('Agrega al menos un archivo.');
+      return;
+    }
+    if (fileCount > 10) {
+      _showFileError('Puedes agregar hasta 10 archivos.');
       return;
     }
     setState(() {
       _saving = true;
       _error = null;
+      _fileError = null;
     });
     try {
       final record = DocumentRecord(
@@ -241,6 +240,7 @@ class _DocumentFormState extends State<DocumentForm> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _alias.dispose();
     _amount.dispose();
     _recipient.dispose();
@@ -261,7 +261,8 @@ class _DocumentFormState extends State<DocumentForm> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          controller: _scroll,
+          padding: const EdgeInsets.all(16),
           children: [
             SegmentedButton<DocumentType>(
               segments: const [
@@ -280,6 +281,18 @@ class _DocumentFormState extends State<DocumentForm> {
                   : (value) => setState(() => _type = value.first),
             ),
             const SizedBox(height: 16),
+            _buildFiles(context),
+            const SizedBox(height: 24),
+            Semantics(
+              header: true,
+              child: Text(
+                _type == DocumentType.receipt
+                    ? 'Datos del comprobante'
+                    : 'Datos del documento',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _alias,
               decoration: const InputDecoration(
@@ -303,9 +316,10 @@ class _DocumentFormState extends State<DocumentForm> {
                 label: Text(
                   _date == null
                       ? 'Agregar fecha'
-                      : '${_date!.day}/${_date!.month}/${_date!.year}',
+                      : 'Fecha: ${MaterialLocalizations.of(context).formatCompactDate(_date!)}',
                 ),
               ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _amount,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -320,7 +334,8 @@ class _DocumentFormState extends State<DocumentForm> {
                   });
                 },
               ),
-              if (_amount.text.trim().isNotEmpty)
+              if (_amount.text.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
                 DropdownButtonFormField<DocumentCurrency>(
                   initialValue: _currency,
                   decoration: const InputDecoration(labelText: 'Moneda'),
@@ -340,6 +355,7 @@ class _DocumentFormState extends State<DocumentForm> {
                       ? 'Selecciona una moneda.'
                       : null,
                 ),
+              ],
               const SizedBox(height: 12),
               TextFormField(
                 controller: _recipient,
@@ -363,72 +379,17 @@ class _DocumentFormState extends State<DocumentForm> {
                 labelText: 'Observaciones (opcional)',
               ),
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : () => _pick(),
-                  icon: const Icon(Icons.attach_file),
-                  label: const Text('Elegir archivos'),
-                ),
-                if (_type == DocumentType.receipt)
-                  OutlinedButton.icon(
-                    onPressed: _saving ? null : () => _pick(camera: true),
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('Tomar foto'),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            for (final file in [
-              ...?_original?.files.where((f) => !_removed.contains(f.path)),
-              ..._pending.map(
-                (f) => DocumentFile(
-                  path: f.path,
-                  name: path.basename(f.path),
-                  mimeType: '',
-                  size: f.lengthSync(),
-                ),
-              ),
-            ])
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  file.mimeType == 'application/pdf' ||
-                          path.extension(file.path).toLowerCase() == '.pdf'
-                      ? Icons.picture_as_pdf_outlined
-                      : Icons.image_outlined,
-                ),
-                title: Text(
-                  file.name.isEmpty ? path.basename(file.path) : file.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: IconButton(
-                  icon: const Icon(Icons.close),
-                  tooltip: 'Quitar archivo',
-                  onPressed: _saving
-                      ? null
-                      : () => setState(() {
-                          if (_pending.any((f) => f.path == file.path)) {
-                            _pending.removeWhere((f) => f.path == file.path);
-                          } else {
-                            _removed.add(file.path);
-                          }
-                        }),
-                ),
-              ),
-            Text(
-              '${(_original?.files.where((f) => !_removed.contains(f.path)).length ?? 0) + _pending.length} de 10 archivos · máximo 25 MB por archivo',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
               ),
             const SizedBox(height: 16),
@@ -441,6 +402,90 @@ class _DocumentFormState extends State<DocumentForm> {
       ),
     );
   }
+
+  Widget _buildFiles(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        header: true,
+        child: Text('Archivos', style: Theme.of(context).textTheme.titleMedium),
+      ),
+      const SizedBox(height: 4),
+      const Text('Añade al menos un archivo.'),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _saving ? null : () => _pick(),
+            icon: const Icon(Icons.attach_file),
+            label: const Text('Elegir archivos'),
+          ),
+          if (_type == DocumentType.receipt)
+            OutlinedButton.icon(
+              onPressed: _saving ? null : () => _pick(camera: true),
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: const Text('Tomar foto'),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Text(
+        '${(_original?.files.where((f) => !_removed.contains(f.path)).length ?? 0) + _pending.length} de 10 archivos · máximo 25 MB por archivo',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      if (_fileError != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              _fileError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        ),
+      for (final file in [
+        ...?_original?.files.where((f) => !_removed.contains(f.path)),
+        ..._pending.map(
+          (f) => DocumentFile(
+            path: f.path,
+            name: path.basename(f.path),
+            mimeType: '',
+            size: f.lengthSync(),
+          ),
+        ),
+      ])
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(
+            file.mimeType == 'application/pdf' ||
+                    path.extension(file.path).toLowerCase() == '.pdf'
+                ? Icons.picture_as_pdf_outlined
+                : Icons.image_outlined,
+          ),
+          title: Text(
+            file.name.isEmpty ? path.basename(file.path) : file.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Quitar archivo',
+            onPressed: _saving
+                ? null
+                : () => setState(() {
+                    if (_pending.any((f) => f.path == file.path)) {
+                      _pending.removeWhere((f) => f.path == file.path);
+                    } else {
+                      _removed.add(file.path);
+                    }
+                  }),
+          ),
+        ),
+    ],
+  );
 }
 
 class DocumentScreen extends StatelessWidget {

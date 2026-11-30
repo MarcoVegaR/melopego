@@ -12,6 +12,7 @@ Future<RecordFilters?> showRecordFilters(
   FocusManager.instance.primaryFocus?.unfocus();
   return showModalBottomSheet<RecordFilters>(
     context: context,
+    useRootNavigator: true,
     useSafeArea: true,
     isScrollControlled: true,
     showDragHandle: true,
@@ -153,7 +154,10 @@ class _FilterDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InputDecorator(
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(
+      labelText: label,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    ),
     child: DropdownButtonHideUnderline(
       child: DropdownButton<T>(
         value: value,

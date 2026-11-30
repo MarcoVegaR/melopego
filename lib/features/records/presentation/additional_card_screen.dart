@@ -194,23 +194,11 @@ class _AdditionalDetailState extends State<_AdditionalDetail> {
           alignment: MainAxisAlignment.end,
           children: [
             OutlinedButton.icon(
-              style: isText
-                  ? OutlinedButton.styleFrom(
-                      backgroundColor: theme.colorScheme.onPrimaryContainer,
-                      foregroundColor: theme.colorScheme.onPrimary,
-                    )
-                  : null,
               onPressed: () => copyRecordText(context, card.formattedText),
               icon: const Icon(Icons.content_copy_outlined),
               label: Text(isText ? 'Copiar' : 'Copiar todo'),
             ),
-            FilledButton.icon(
-              style: isText
-                  ? FilledButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primaryContainer,
-                      foregroundColor: theme.colorScheme.onPrimaryContainer,
-                    )
-                  : null,
+            OutlinedButton.icon(
               onPressed: () => shareRecordText(context, card.formattedText),
               icon: const Icon(Icons.share_outlined),
               label: Text(isText ? 'Compartir' : 'Compartir todo'),

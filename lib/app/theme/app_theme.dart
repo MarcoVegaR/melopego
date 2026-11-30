@@ -41,6 +41,7 @@ final appTheme = ThemeData(
     titleLarge: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -.3),
     titleMedium: TextStyle(fontWeight: FontWeight.w600),
     labelLarge: TextStyle(fontWeight: FontWeight.w600),
+    labelMedium: TextStyle(fontSize: 13),
   ),
   appBarTheme: const AppBarTheme(
     backgroundColor: _background,

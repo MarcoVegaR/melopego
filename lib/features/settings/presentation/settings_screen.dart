@@ -17,71 +17,77 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     child: ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       children: [
         Text('Organización', style: Theme.of(context).textTheme.titleMedium),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.folder_outlined),
-            title: const Text('Categorías'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/categories'),
-          ),
+        ListTile(
+          leading: const Icon(Icons.folder_outlined),
+          title: const Text('Categorías'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/settings/categories'),
         ),
         const SizedBox(height: 16),
         Text(
           'Datos y almacenamiento',
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.lock_outline),
-            title: Text('Privacidad'),
-            subtitle: Text(
-              'Los datos se almacenan de forma privada en este dispositivo. No se envían a la nube.',
-            ),
+        const ListTile(
+          leading: Icon(Icons.lock_outline),
+          title: Text('Privacidad'),
+          subtitle: Text(
+            'Los datos se almacenan de forma privada en este dispositivo. No se envían a la nube.',
           ),
         ),
         const _BackupControls(),
+        const Divider(),
         const _StorageUsage(),
         const SizedBox(height: 16),
         Text('Información', style: Theme.of(context).textTheme.titleMedium),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('Acerca de MeloPego'),
-            subtitle: const Text('Tus datos, siempre a mano'),
-            onTap: () async {
-              final package = await PackageInfo.fromPlatform();
-              if (!context.mounted) return;
-              showAboutDialog(
-                context: context,
-                applicationName: 'MeloPego',
-                applicationVersion: '${package.version}+${package.buildNumber}',
-                applicationLegalese: 'Tus datos, siempre a mano.',
-                children: const [
-                  Text(
-                    'Aplicación local para organizar y compartir información frecuente.',
+        ListTile(
+          leading: const Icon(Icons.info_outline),
+          trailing: const Icon(Icons.chevron_right),
+          title: const Text('Acerca de MeloPego'),
+          subtitle: const Text('Tus datos, siempre a mano'),
+          onTap: () async {
+            final package = await PackageInfo.fromPlatform();
+            if (!context.mounted) return;
+            showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: const Text('MeloPego'),
+                scrollable: true,
+                content: Text(
+                  'Versión ${package.version}+${package.buildNumber}\n\n'
+                  'Tus datos, siempre a mano. Organiza y comparte información frecuente desde este dispositivo.\n\n'
+                  'Si desinstalas MeloPego o borras sus datos, puedes perder la información guardada.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => showLicensePage(
+                      context: dialogContext,
+                      applicationName: 'MeloPego',
+                      applicationVersion: package.version,
+                    ),
+                    child: const Text('Ver licencias'),
                   ),
-                  SizedBox(height: 12),
-                  Text(
-                    'La eliminación de la aplicación o de sus datos puede borrar la información guardada.',
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('Cerrar'),
                   ),
                 ],
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.article_outlined),
-            title: const Text('Licencias de código abierto'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: 'MeloPego',
-              applicationVersion: '1.0.0',
-            ),
+        const Divider(height: 1),
+        ListTile(
+          leading: const Icon(Icons.article_outlined),
+          title: const Text('Licencias de código abierto'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showLicensePage(
+            context: context,
+            applicationName: 'MeloPego',
+            applicationVersion: '1.0.0',
           ),
         ),
       ],
@@ -105,15 +111,12 @@ class _BackupControlsState extends State<_BackupControls> {
     setState(() => _busy = true);
     try {
       final file = await _backup.create(password);
+      final timestamp = DateTime.now().toIso8601String().split('.').first;
+      final fileName = 'MeloPego-${timestamp.replaceAll(':', '-')}.melopego';
       await SharePlus.instance.share(
         ShareParams(
-          files: [
-            XFile(
-              file.path,
-              mimeType: 'application/octet-stream',
-              name: 'MeloPego.melopego',
-            ),
-          ],
+          files: [XFile(file.path, mimeType: 'application/octet-stream')],
+          fileNameOverrides: [fileName],
           text: 'Respaldo cifrado de MeloPego',
         ),
       );
@@ -199,12 +202,12 @@ class _BackupControlsState extends State<_BackupControls> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton.icon(
+              FilledButton.icon(
                 onPressed: _busy ? null : _createBackup,
                 icon: const Icon(Icons.lock_outline),
                 label: const Text('Crear respaldo cifrado'),
               ),
-              OutlinedButton.icon(
+              TextButton.icon(
                 onPressed: _busy ? null : _restoreBackup,
                 icon: const Icon(Icons.restore),
                 label: const Text('Restaurar respaldo'),
@@ -342,24 +345,22 @@ class _StorageUsageState extends State<_StorageUsage> {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: FutureBuilder<int>(
-      future: _size,
-      builder: (context, snapshot) => ListTile(
-        leading: const Icon(Icons.storage_outlined),
-        title: const Text('Espacio utilizado'),
-        subtitle: Text(
-          snapshot.hasError
-              ? 'No disponible'
-              : snapshot.hasData
-              ? _formatSize(snapshot.data!)
-              : 'Calculando…',
-        ),
-        trailing: IconButton(
-          tooltip: 'Actualizar medición',
-          onPressed: () => setState(() => _size = _readSize()),
-          icon: const Icon(Icons.refresh),
-        ),
+  Widget build(BuildContext context) => FutureBuilder<int>(
+    future: _size,
+    builder: (context, snapshot) => ListTile(
+      leading: const Icon(Icons.storage_outlined),
+      title: const Text('Espacio utilizado'),
+      subtitle: Text(
+        snapshot.hasError
+            ? 'No disponible'
+            : snapshot.hasData
+            ? _formatSize(snapshot.data!)
+            : 'Calculando…',
+      ),
+      trailing: IconButton(
+        tooltip: 'Actualizar medición',
+        onPressed: () => setState(() => _size = _readSize()),
+        icon: const Icon(Icons.refresh),
       ),
     ),
   );

@@ -164,7 +164,7 @@ class _BankCardDetailState extends State<_BankCardDetail> {
               icon: const Icon(Icons.content_copy_outlined),
               label: const Text('Copiar todo'),
             ),
-            FilledButton.icon(
+            OutlinedButton.icon(
               onPressed: () =>
                   shareRecordText(context, formatBankCardText(card)),
               icon: const Icon(Icons.share_outlined),

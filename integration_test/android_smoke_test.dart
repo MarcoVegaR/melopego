@@ -78,6 +78,14 @@ String _testDatabase() {
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
+  if (finder.hitTestable().evaluate().isEmpty) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+    await tester.pumpAndSettle();
+  }
+  expect(finder.hitTestable(), findsOneWidget);
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
@@ -708,7 +716,7 @@ void main() {
     expect(find.text('Crear primer registro'), findsOneWidget);
     final bar = find.byType(NavigationBar);
     for (final (index, label, text) in [
-      (1, 'Tarjetas', 'Aún no hay tarjetas'),
+      (1, 'Tarjetas', 'Aún no hay registros'),
       (2, 'Documentos', 'Aún no hay documentos'),
       (3, 'Ajustes', 'Categorías'),
       (0, 'Inicio', 'Tus datos, siempre a mano'),
@@ -815,7 +823,7 @@ void main() {
     await _tap(tester, find.byTooltip('Acciones de tarjeta'));
     await _tap(tester, find.text('Eliminar tarjeta'));
     await _tap(tester, find.text('Eliminar'));
-    await _waitForText(tester, 'Aún no hay tarjetas');
+    await _waitForText(tester, 'Aún no hay registros');
     await _tap(tester, find.text('Inicio'));
     expect(find.text('Crear primer registro'), findsOneWidget);
     expect(await reopened.cards, isEmpty);
@@ -844,7 +852,7 @@ void main() {
     await _waitForText(tester, first);
     await _createCard(
       tester,
-      action: 'Nuevo',
+      action: 'Nuevo registro',
       alias: second,
       document: '00123457',
     );
@@ -945,7 +953,7 @@ void main() {
       expect(await db.getVersion(), 6);
       expect((await db.query('bank_cards')).single, _unorganized(original));
 
-      await _tap(tester, find.byTooltip('Nuevo registro'));
+      await _tap(tester, find.text('Nuevo registro'));
       await _tap(tester, find.text('Dirección'));
       await _enter(tester, 'Alias (opcional)', 'Dirección ficticia');
       await _enter(tester, 'Dirección completa', 'Calle de prueba\nPiso dos');
@@ -1091,7 +1099,7 @@ void main() {
     }
 
     Future<void> create(String template) async {
-      await _tap(tester, find.byTooltip('Nuevo registro'));
+      await _tap(tester, find.text('Nuevo registro'));
       await _openVisible(tester, template);
     }
 
@@ -1234,7 +1242,7 @@ void main() {
       await _tap(tester, find.text('Eliminar'));
       expect(find.text('¿Eliminar este registro?'), findsOneWidget);
       await _tap(tester, find.text('Eliminar').last);
-      await _waitFor(tester, find.byTooltip('Nuevo registro'));
+      await _waitFor(tester, find.text('Nuevo registro'));
       expect(find.text('$title editado'), findsNothing);
     }
     for (final table in addedTables) {

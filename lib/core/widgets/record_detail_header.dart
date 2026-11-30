@@ -17,15 +17,8 @@ class RecordDetailHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Container(
-      margin: const EdgeInsetsDirectional.only(end: 4, bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: colors.outlineVariant, offset: const Offset(4, 4)),
-        ],
-      ),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Icon(icon, color: colors.onPrimaryContainer),
@@ -36,17 +29,14 @@ class RecordDetailHeader extends StatelessWidget {
               children: [
                 Semantics(
                   header: true,
-                  child: Text(
-                    title,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: colors.onPrimaryContainer,
-                    ),
-                  ),
+                  child: Text(title, style: theme.textTheme.headlineSmall),
                 ),
                 if (subtitle case final value?)
                   Text(
                     value,
-                    style: TextStyle(color: colors.onPrimaryContainer),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
               ],
             ),

@@ -34,7 +34,7 @@ class BankCardListItem extends StatelessWidget {
             '${card.bankCode} · $bankName',
           if (showsHolder) holder,
           card.paymentMethods,
-        ].join('\n'),
+        ].join(' · '),
       ),
       fullText: () => formatBankCardText(card),
       onTap: onTap,

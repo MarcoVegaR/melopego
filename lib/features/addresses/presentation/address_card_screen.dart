@@ -175,7 +175,7 @@ class _AddressDetailState extends State<_AddressDetail> {
               icon: const Icon(Icons.content_copy_outlined),
               label: const Text('Copiar todo'),
             ),
-            FilledButton.icon(
+            OutlinedButton.icon(
               onPressed: () => shareRecordText(context, card.formattedText),
               icon: const Icon(Icons.share_outlined),
               label: const Text('Compartir todo'),

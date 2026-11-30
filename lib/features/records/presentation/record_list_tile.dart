@@ -42,22 +42,13 @@ class RecordListTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              contentPadding: EdgeInsets.zero,
               horizontalTitleGap: 10,
               textColor: colors.onSurface,
               subtitleTextStyle: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
-              leading: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(7),
-                  child: Icon(icon, size: 19, color: colors.onPrimaryContainer),
-                ),
-              ),
+              leading: Icon(icon, size: 22, color: colors.onPrimaryContainer),
               title: Text(
                 title,
                 maxLines: 3,
@@ -98,9 +89,7 @@ class RecordListTile extends StatelessWidget {
                     message: isFreeText ? 'Copiar' : 'Copiar todo',
                     child: TextButton.icon(
                       style: TextButton.styleFrom(
-                        foregroundColor: isFreeText
-                            ? colors.primary
-                            : colors.onSurfaceVariant,
+                        foregroundColor: colors.onSurfaceVariant,
                       ),
                       icon: const Icon(Icons.content_copy_outlined, size: 18),
                       label: Text(isFreeText ? 'Copiar' : 'Copiar todo'),
@@ -111,9 +100,7 @@ class RecordListTile extends StatelessWidget {
                     message: isFreeText ? 'Compartir' : 'Compartir todo',
                     child: TextButton.icon(
                       style: TextButton.styleFrom(
-                        foregroundColor: isFreeText
-                            ? colors.onSurfaceVariant
-                            : colors.primary,
+                        foregroundColor: colors.onSurfaceVariant,
                       ),
                       icon: const Icon(Icons.share_outlined, size: 18),
                       label: Text(isFreeText ? 'Compartir' : 'Compartir todo'),

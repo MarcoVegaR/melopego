@@ -34,7 +34,7 @@ class CardsScreen extends StatelessWidget {
         if (context.mounted && detail != null) context.push(detail);
       },
       icon: const Icon(Icons.add),
-      label: const Text('Nueva tarjeta'),
+      label: const Text('Nuevo registro'),
     );
     return SavedRecordsContent(
       bankCards: bankCards,
@@ -45,11 +45,11 @@ class CardsScreen extends StatelessWidget {
         documents: documents,
         records: cards,
         search: search,
-        addCard: add,
+        createAction: add,
         empty: EmptyState(
           icon: Icons.credit_card,
-          title: 'Aún no hay tarjetas',
-          description: 'Aquí verás los datos de uso frecuente que guardes.',
+          title: 'Aún no hay registros',
+          description: 'Aquí verás las tarjetas y los documentos que guardes.',
           action: add,
         ),
       ),

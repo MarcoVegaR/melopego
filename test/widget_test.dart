@@ -379,7 +379,7 @@ void main() {
       await _tap(tester, find.text('Aplicar filtros'));
       expect(find.byTooltip('Filtros (3 activos)'), findsOneWidget);
       expect(find.text('1 resultado'), findsOneWidget);
-      await _tap(tester, find.byTooltip('Nuevo registro'));
+      await _tap(tester, find.text('Nuevo registro'));
       await _tap(tester, find.text('Texto libre'));
       expect(find.text('Sin categoría'), findsOneWidget);
       await _enter(tester, 'Contenido', 'Borrador ficticio');
@@ -488,11 +488,11 @@ void main() {
     );
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Nuevo registro'), findsNothing);
+    expect(find.text('Nuevo registro'), findsNothing);
     expect(find.text('1 resultado'), findsOneWidget);
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Nuevo registro'), findsOneWidget);
+    expect(find.text('Nuevo registro'), findsOneWidget);
     await _tap(tester, find.byTooltip('Filtros'));
     await _tap(tester, find.text('Todas las categorías').last);
     await _tap(
@@ -734,13 +734,18 @@ void main() {
     await _pumpApp(tester);
 
     expect(find.text('MeloPego'), findsOneWidget);
-    final logo = tester.widget<Image>(
-      find.descendant(of: find.byType(AppBar), matching: find.byType(Image)),
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.snippet_folder_outlined),
+      ),
+      findsOneWidget,
     );
-    expect(logo.image, const AssetImage('assets/branding/melopego.png'));
     expect(find.text('Tus datos, siempre a mano'), findsOneWidget);
     expect(
-      find.text('Guarda tu información frecuente y compártela en segundos.'),
+      find.text(
+        'Guarda datos de Pago Móvil, direcciones o textos para copiarlos y compartirlos cuando los necesites.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Crear primer registro'), findsOneWidget);
@@ -757,7 +762,7 @@ void main() {
 
     final bar = find.byType(NavigationBar);
     for (final (index, label, text) in [
-      (1, 'Tarjetas', 'Aún no hay tarjetas'),
+      (1, 'Tarjetas', 'Aún no hay registros'),
       (2, 'Documentos', 'Aún no hay documentos'),
       (3, 'Ajustes', 'Categorías'),
     ]) {
@@ -819,6 +824,29 @@ void main() {
     },
   );
 
+  testWidgets('Nuevo documento indica y valida el archivo antes de guardar', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await _tap(tester, find.text('Documentos'));
+    expect(find.text('Nuevo documento'), findsOneWidget);
+    await _tap(tester, find.text('Nuevo documento'));
+
+    final files = find.text('Añade al menos un archivo.');
+    final metadata = find.text('Datos del comprobante');
+    expect(
+      tester.getTopLeft(files).dy,
+      lessThan(tester.getTopLeft(metadata).dy),
+    );
+
+    final save = find.text('Guardar documento');
+    await tester.scrollUntilVisible(save, 200, scrollable: _verticalScroll);
+    await _tap(tester, save);
+
+    expect(find.text('Agrega al menos un archivo.'), findsOneWidget);
+    expect(find.text('Elegir archivos').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('Una ruta desconocida ofrece volver al inicio', (tester) async {
     await _pumpApp(tester);
 
@@ -841,7 +869,6 @@ void main() {
     await tester.tap(find.text('Crear primer registro'));
     await tester.pumpAndSettle();
     expect(find.text('Nuevo registro'), findsOneWidget);
-    expect(find.text('¿Qué deseas guardar?'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.textContaining('Próximamente'), findsNothing);
     expect(find.textContaining('Disponible'), findsNothing);
@@ -989,7 +1016,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Mis registros'), findsOneWidget);
       expect(find.text('Banesco'), findsOneWidget);
-      expect(find.text('Código 0134\n$methods'), findsOneWidget);
+      expect(find.text('Código 0134 · $methods'), findsOneWidget);
     });
   }
 
@@ -1026,7 +1053,7 @@ void main() {
     store.retry.complete([]);
     await tester.pumpAndSettle();
     expect(find.text('Crear primer registro'), findsOneWidget);
-    expect(find.byTooltip('Nuevo registro'), findsNothing);
+    expect(find.text('Nuevo registro'), findsNothing);
   });
 
   testWidgets('Inicio desplaza registros largos sin tapar el último', (
@@ -1068,17 +1095,17 @@ void main() {
       of: last,
       matching: find.byTooltip('Compartir todo'),
     );
-    final add = find.byTooltip('Nuevo registro');
+    final add = find.text('Nuevo registro');
     await tester.scrollUntilVisible(share, 150, scrollable: _verticalScroll);
     await tester.pumpAndSettle();
     expect(
-      tester.getBottomRight(add).dy,
-      lessThan(tester.getTopLeft(share).dy),
+      tester.getBottomRight(share).dy,
+      lessThan(tester.getTopLeft(add).dy),
     );
     expect(share.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _tap(tester, add);
-    expect(find.text('¿Qué deseas guardar?'), findsOneWidget);
+    expect(find.text('Datos bancarios'), findsOneWidget);
   });
 
   testWidgets('Edición precargada, descarte y eliminación confirmada', (
@@ -1129,7 +1156,7 @@ void main() {
     expect(find.text('Mi tarjeta de prueba'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Nueva tarjeta'), findsOneWidget);
+    expect(find.text('Nuevo registro'), findsOneWidget);
     await _tap(tester, find.text('Inicio'));
     expect(find.text('Mis registros'), findsOneWidget);
     await _tap(tester, find.text('Mi tarjeta de prueba'));
@@ -1145,7 +1172,7 @@ void main() {
   ) async {
     await _pumpApp(tester);
     await _tap(tester, find.text('Tarjetas'));
-    await _tap(tester, find.text('Nueva tarjeta'));
+    await _tap(tester, find.text('Nuevo registro'));
     await _tap(tester, find.text('Datos bancarios'));
     await _fillRequired(tester);
     await _enter(tester, 'Teléfono de Pago Móvil', '04120000000');
@@ -1153,7 +1180,7 @@ void main() {
     expect(find.text('Datos bancarios'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Nueva tarjeta'), findsOneWidget);
+    expect(find.text('Nuevo registro'), findsOneWidget);
     await _tap(tester, find.text('Inicio'));
     expect(find.text('Mis registros'), findsOneWidget);
     expect(find.text('Banesco'), findsOneWidget);
@@ -1230,7 +1257,7 @@ void main() {
       await _tap(tester, find.byTooltip('Compartir $label'));
       expect(shared.last, entry.value);
     }
-    expect(find.text('Copiado'), findsNothing);
+    expect(find.text('Registro copiado'), findsNothing);
     await _tap(tester, find.text('Copiar todo'));
     await _tap(tester, find.text('Compartir todo'));
     expect(find.text('Datos bancarios'), findsOneWidget);
@@ -1266,11 +1293,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _tap(tester, find.text('Banesco'));
-    final accountRow = find.ancestor(
-      of: find.text('Cuenta'),
-      matching: find.byType(ListTile),
+    await tester.scrollUntilVisible(
+      find.byTooltip('Copiar cuenta'),
+      150,
+      scrollable: _verticalScroll,
     );
-    await tester.ensureVisible(accountRow);
     await tester.pumpAndSettle();
     expect(find.text('0134 0000 0000 0000 0000'), findsOneWidget);
     expect(find.byTooltip('Copiar cuenta'), findsOneWidget);
@@ -1378,7 +1405,7 @@ void main() {
         messenger.setMockMethodCallHandler(SystemChannels.platform, null);
       });
       await _tap(tester, find.text('Tarjetas'));
-      await _tap(tester, find.text('Nueva tarjeta'));
+      await _tap(tester, find.text('Nuevo registro'));
       await _tap(tester, find.text('Datos de facturación'));
       await _tap(tester, find.text('Guardar datos de facturación'));
       expect(find.text('Introduce el nombre o razón social.'), findsOneWidget);
@@ -1406,7 +1433,7 @@ void main() {
       expect(shared, copied);
       expect(find.byTooltip('Compartir correo'), findsNothing);
       await _tap(tester, find.byType(BackButton));
-      expect(find.text('Nueva tarjeta'), findsOneWidget);
+      expect(find.text('Nuevo registro'), findsOneWidget);
       expect(find.text('Empresa Ficticia, C.A.'), findsOneWidget);
     },
   );
@@ -1668,7 +1695,7 @@ void main() {
         messenger.setMockMethodCallHandler(sharing, null);
       });
       await _tap(tester, find.text('Tarjetas'));
-      await _tap(tester, find.text('Nueva tarjeta'));
+      await _tap(tester, find.text('Nuevo registro'));
       await _tap(tester, find.text('Dirección'));
       await _enter(tester, 'Alias (opcional)', 'Oficina ficticia');
       await _enter(tester, 'Dirección completa', 'Calle de prueba\nPiso dos');
@@ -1709,7 +1736,7 @@ void main() {
         ('shareText', full),
       ]);
       await _tap(tester, find.byType(BackButton));
-      expect(find.text('Nueva tarjeta'), findsOneWidget);
+      expect(find.text('Nuevo registro'), findsOneWidget);
       expect(find.text('Banco ficticio'), findsOneWidget);
       expect(find.text('Oficina ficticia'), findsOneWidget);
       expect(find.byIcon(Icons.account_balance_outlined), findsOneWidget);

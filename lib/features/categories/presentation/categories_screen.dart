@@ -93,7 +93,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             return EmptyState(
               icon: Icons.folder_outlined,
               title: 'Aún no hay categorías',
-              description: 'Organiza tus registros como prefieras.',
+              description:
+                  'Agrupa tus registros de Casa, Trabajo u otros temas.',
               action: add,
             );
           }
