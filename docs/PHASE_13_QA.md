@@ -100,7 +100,7 @@ se reservan para Fase 14.
 
 | Elemento | Resultado |
 | --- | --- |
-| Rama/árbol | `main`, en cierre técnico; commit y ejecución de CI pendientes |
+| Rama/árbol | `main` en `d175f141c8813a4899b6da0cb13c7d2c5a1f7fa6`; push confirmado |
 | Flutter / Dart | 3.50.1 / 3.14.0 stable |
 | JDK / Gradle / Kotlin | OpenJDK 21.0.13 / Gradle 9.5.0 / Kotlin 2.3.20 en Gradle local |
 | Android | compile/target SDK 36; min SDK 24; Build Tools 36.0.0 |
@@ -111,7 +111,7 @@ se reservan para Fase 14.
 | APK release local | Construido para cierre; 79,6 MB; firmado para QA interna |
 | Firma release | Certificado `CN=Android Debug`; no apto para distribución |
 | Dependencias directas | `flutter pub outdated`: todas actualizadas/resolubles |
-| CI | Run [46408818479](https://github.com/MarcoVegaR/melopego/actions/runs/46408818479): calidad/tests y APK debug aprobados; integración omitida por ser push a `main` |
+| CI | [46430054188](https://github.com/MarcoVegaR/melopego/actions/runs/46430054188) para `d175f14`: calidad/tests y APK debug aprobados; integración omitida por ser push a `main` |
 
 SHA-256 del APK debug:
 `7cc749ad6e03389e75b45e682cacc5367e5ac4d25c46ac65ccee0f0558036f29`.
@@ -137,10 +137,14 @@ SHA-256 del APK release interno:
 | Conservación del perfil QA | Perfil 12 disponible; 8 registros, 3 favoritos y 3 categorías | Lecturas antes/después de abrir la app existente, SQLite íntegro; 0 documentos y adjuntos en ese perfil |
 | Git | Aprobado | `git diff --check`; revisión del informe nuevo separado del diff habitual |
 
-El estado verde de CI previo corresponde a `bde6acb`; no valida el cierre
-presente. El commit `556e9f4` no tiene una ejecución de Actions. La corrida
-Android de cierre se ejecutó en el usuario 0
-del AVD separado `MeloPego_Phase13_CI` (`emulator-5556`), sin la base de QA 12.
+La ejecución [46430054188](https://github.com/MarcoVegaR/melopego/actions/runs/46430054188)
+del commit `d175f14` terminó **verde**: calidad, formato, análisis, `flutter
+test` y APK debug pasaron. El job de integración aparece omitido según el
+workflow para pushes a `main`; los 11 escenarios se ejecutaron localmente en
+el AVD dedicado. La ejecución previa [46422917882](https://github.com/MarcoVegaR/melopego/actions/runs/46422917882)
+de `556e9f4` también fue verde, pero no incluía estos límites de respaldo.
+La corrida Android de cierre se ejecutó en el usuario 0 del AVD separado
+`MeloPego_Phase13_CI` (`emulator-5556`), sin la base de QA 12.
 Total final: **77 pruebas distintas aprobadas** (65 locales, 11 de integración
 y 1 medición). El seed QA no se ejecutó. La corrida final de integración
 terminó con código 0, sin desconexiones ADB ni excepciones no controladas
