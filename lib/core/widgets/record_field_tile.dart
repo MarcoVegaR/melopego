@@ -17,7 +17,16 @@ class RecordFieldTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final shown = display ?? value;
+    final actionStyle = IconButton.styleFrom(
+      backgroundColor: colors.surfaceContainerHighest,
+      foregroundColor: colors.onSurfaceVariant,
+      fixedSize: const Size(44, 44),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -25,13 +34,14 @@ class RecordFieldTile extends StatelessWidget {
         Text(
           label,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: colors.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           shown,
           style: theme.textTheme.titleMedium?.copyWith(
+            height: 1.35,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
@@ -42,24 +52,25 @@ class RecordFieldTile extends StatelessWidget {
       children: [
         IconButton(
           tooltip: 'Copiar ${label.toLowerCase()}',
-          icon: const Icon(Icons.content_copy_outlined),
-          color: theme.colorScheme.onSurfaceVariant,
+          style: actionStyle,
+          icon: const Icon(Icons.content_copy_outlined, size: 20),
           onPressed: () =>
               copyRecordText(context, value, confirmation: 'Campo copiado'),
         ),
+        const SizedBox(width: 4),
         IconButton(
           tooltip: 'Compartir ${label.toLowerCase()}',
-          icon: const Icon(Icons.share_outlined),
-          color: theme.colorScheme.onSurfaceVariant,
+          style: actionStyle,
+          icon: const Icon(Icons.share_outlined, size: 20),
           onPressed: () => shareRecordText(context, value),
         ),
       ],
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final available = constraints.maxWidth - 104;
+          final available = constraints.maxWidth - 100;
           final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
           if (available < 184 * textScale ||
               (shown.length > 22 && available < 224 * textScale)) {
@@ -67,6 +78,7 @@ class RecordFieldTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 details,
+                const SizedBox(height: 8),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: actions,

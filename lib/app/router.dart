@@ -24,24 +24,33 @@ import '../features/settings/presentation/privacy_policy_screen.dart';
 import '../features/texts/presentation/text_card_form.dart';
 
 const _destinations = [
-  (path: '/', label: 'Inicio', title: 'MeloPego', icon: Icons.home_outlined),
+  (
+    path: '/',
+    label: 'Inicio',
+    title: 'MeloPego',
+    icon: Icons.home_outlined,
+    selectedIcon: Icons.home_rounded,
+  ),
   (
     path: '/cards',
     label: 'Tarjetas',
     title: 'Tarjetas',
-    icon: Icons.credit_card,
+    icon: Icons.credit_card_outlined,
+    selectedIcon: Icons.credit_card_rounded,
   ),
   (
     path: '/documents',
     label: 'Documentos',
     title: 'Documentos',
     icon: Icons.description_outlined,
+    selectedIcon: Icons.description_rounded,
   ),
   (
     path: '/settings',
     label: 'Ajustes',
     title: 'Ajustes',
     icon: Icons.settings_outlined,
+    selectedIcon: Icons.settings_rounded,
   ),
 ];
 
@@ -72,18 +81,29 @@ GoRouter createRouter(
                     title: Text(_destinations[index].title),
                   ),
             body: child,
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: index,
-              onDestinationSelected: (index) {
-                context.go(_destinations[index].path);
-              },
-              destinations: [
-                for (final destination in _destinations)
-                  NavigationDestination(
-                    icon: Icon(destination.icon),
-                    label: destination.label,
+            bottomNavigationBar: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
                   ),
-              ],
+                ),
+              ),
+              child: NavigationBar(
+                selectedIndex: index,
+                onDestinationSelected: (index) {
+                  context.go(_destinations[index].path);
+                },
+                destinations: [
+                  for (final destination in _destinations)
+                    NavigationDestination(
+                      icon: Icon(destination.icon),
+                      selectedIcon: Icon(destination.selectedIcon),
+                      label: destination.label,
+                    ),
+                ],
+              ),
             ),
           );
         },

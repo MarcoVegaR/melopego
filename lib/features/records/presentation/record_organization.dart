@@ -136,16 +136,17 @@ class CategoryTag extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: theme.colorScheme.primaryContainer,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
           child: Text(
             name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onPrimaryContainer,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -160,24 +161,32 @@ class RecordOrganizationSection extends StatelessWidget {
   final int? categoryId;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Organización', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 6),
-        CategoryName(
-          id: categoryId,
-          builder: (name) => CategoryTag(
-            name:
-                name ??
-                (categoryId == null
-                    ? 'Sin categoría'
-                    : 'Categoría no disponible'),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Organización',
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 8),
+          CategoryName(
+            id: categoryId,
+            builder: (name) => CategoryTag(
+              name:
+                  name ??
+                  (categoryId == null
+                      ? 'Sin categoría'
+                      : 'Categoría no disponible'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

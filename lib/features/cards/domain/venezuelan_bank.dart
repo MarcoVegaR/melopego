@@ -37,6 +37,8 @@ enum VenezuelanBank {
   final String displayName;
   final String aliases;
 
+  String get logoAsset => 'assets/logos/banks/$code.png';
+
   static VenezuelanBank? fromCode(String? code) =>
       values.where((bank) => bank.code == code).firstOrNull;
 

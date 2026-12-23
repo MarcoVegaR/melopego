@@ -70,6 +70,8 @@ flutter:
 
   assets:
     - assets/branding/melopego.png
+    - assets/logos/banks/
+    - assets/logos/payments/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

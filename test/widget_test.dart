@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melopego/app/app.dart';
+import 'package:melopego/core/widgets/brand_logo.dart';
 import 'package:melopego/features/addresses/data/address_cards_store.dart';
 import 'package:melopego/features/addresses/domain/address_card.dart';
 import 'package:melopego/features/billing/domain/billing_card.dart';
@@ -1750,7 +1751,14 @@ void main() {
       expect(find.text('Nuevo registro'), findsOneWidget);
       expect(find.text('Banco ficticio'), findsOneWidget);
       expect(find.text('Oficina ficticia'), findsOneWidget);
-      expect(find.byIcon(Icons.account_balance_outlined), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is BrandLogo &&
+              widget.assetPath == 'assets/logos/banks/0134.png',
+        ),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.place_outlined), findsOneWidget);
       await _tap(tester, find.text('Inicio'));
       expect(find.text('Banco ficticio'), findsOneWidget);

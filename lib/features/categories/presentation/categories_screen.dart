@@ -75,9 +75,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final add = FilledButton.icon(
       onPressed: _editing ? null : () => _edit(),
-      icon: const Icon(Icons.add),
+      icon: const Icon(Icons.add_rounded),
       label: const Text('Nueva categoría'),
     );
     return Scaffold(
@@ -99,54 +101,85 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             );
           }
           return SafeArea(
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               itemCount: categories.length + 1,
-              separatorBuilder: (context, index) => const Divider(height: 12),
               itemBuilder: (context, index) {
                 if (index == 0) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Organiza tus registros como prefieras.'),
-                      const SizedBox(height: 12),
-                      add,
-                    ],
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Organiza tus registros como prefieras.',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(height: 52, child: add),
+                      ],
+                    ),
                   );
                 }
                 final category = categories[index - 1];
-                return ListTile(
-                  key: ValueKey(category.id),
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.folder_outlined,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  title: Text(
-                    category.name,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  subtitle: Text(
-                    category.recordCount == 1
-                        ? '1 registro'
-                        : '${category.recordCount} registros',
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Editar ${category.name}',
-                        onPressed: _editing
-                            ? null
-                            : () => _edit(category: category),
-                        icon: const Icon(Icons.edit_outlined),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Material(
+                    color: colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(color: colors.outlineVariant),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      key: ValueKey(category.id),
+                      contentPadding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+                      horizontalTitleGap: 12,
+                      minLeadingWidth: 42,
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(
+                          Icons.folder_outlined,
+                          size: 21,
+                          color: colors.onPrimaryContainer,
+                        ),
                       ),
-                      IconButton(
-                        tooltip: 'Eliminar ${category.name}',
-                        onPressed: _editing ? null : () => _delete(category),
-                        icon: const Icon(Icons.delete_outline),
+                      title: Text(
+                        category.name,
+                        style: theme.textTheme.titleMedium,
                       ),
-                    ],
+                      subtitle: Text(
+                        category.recordCount == 1
+                            ? '1 registro'
+                            : '${category.recordCount} registros',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Editar ${category.name}',
+                            onPressed: _editing
+                                ? null
+                                : () => _edit(category: category),
+                            icon: const Icon(Icons.edit_outlined, size: 20),
+                          ),
+                          IconButton(
+                            tooltip: 'Eliminar ${category.name}',
+                            onPressed: _editing
+                                ? null
+                                : () => _delete(category),
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 );
               },

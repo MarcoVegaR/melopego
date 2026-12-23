@@ -183,7 +183,8 @@ class _AdditionalCardFormState extends State<AdditionalCardForm> {
               ? AutovalidateMode.always
               : AutovalidateMode.disabled,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

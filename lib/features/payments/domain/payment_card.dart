@@ -12,6 +12,13 @@ enum PaymentMethod {
 
   final String label;
 
+  String? get logoAsset => switch (this) {
+    zelle => 'assets/logos/payments/zelle.png',
+    binance => 'assets/logos/payments/binance_pay.png',
+    paypal => 'assets/logos/payments/paypal.png',
+    other => null,
+  };
+
   String? get identifierHint => switch (this) {
     zelle => 'Introduce el correo o móvil estadounidense asociado a Zelle.',
     binance => 'Introduce al menos un Binance ID, correo o teléfono.',

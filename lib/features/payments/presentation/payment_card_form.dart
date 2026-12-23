@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/validation/contact_validation.dart';
+import '../../../core/widgets/brand_logo.dart';
 import '../../records/data/additional_cards_store.dart';
 import '../../records/presentation/additional_card_form.dart';
 import '../domain/payment_card.dart';
@@ -88,7 +89,12 @@ class _PaymentCardFormState extends State<PaymentCardForm> {
           children: [
             for (final method in PaymentMethod.values)
               ListTile(
-                leading: Icon(paymentMethodIcon(method)),
+                leading: BrandLogo(
+                  assetPath: method.logoAsset,
+                  fallbackIcon: paymentMethodIcon(method),
+                  size: 38,
+                  borderRadius: 12,
+                ),
                 title: Text(method.label),
                 selected: method == _method,
                 onTap: () => Navigator.pop(context, method),
@@ -145,10 +151,13 @@ class _PaymentCardFormState extends State<PaymentCardForm> {
               method == null ? 'Selecciona un medio de pago.' : null,
           builder: (field) => OutlinedButton.icon(
             onPressed: () => _pickMethod(field),
-            icon: Icon(
-              _method == null
+            icon: BrandLogo(
+              assetPath: _method?.logoAsset,
+              fallbackIcon: _method == null
                   ? Icons.account_balance_wallet_outlined
                   : paymentMethodIcon(_method!),
+              size: 24,
+              borderRadius: 8,
             ),
             label: Text(_method?.label ?? 'Seleccionar medio de pago'),
           ).withError(field.errorText),

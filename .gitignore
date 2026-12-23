@@ -28,6 +28,10 @@ migrate_working_dir/
 /integration_test/fixtures/local/
 /.test_artifacts/
 
+# Local agent skills
+/.agents/
+/skills-lock.json
+
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id

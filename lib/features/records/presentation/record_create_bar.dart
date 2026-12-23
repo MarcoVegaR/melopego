@@ -30,11 +30,8 @@ class _RecordCreateBarState extends State<RecordCreateBar>
   Widget build(BuildContext context) {
     if (View.of(context).viewInsets.bottom > 0) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: widget.action,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: SizedBox(width: double.infinity, height: 52, child: widget.action),
     );
   }
 }
