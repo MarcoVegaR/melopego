@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/bank_card.dart';
+import '../domain/venezuelan_bank.dart';
 import '../domain/bank_card_text.dart';
 import '../../records/domain/saved_record.dart';
 import '../../records/presentation/record_list_tile.dart';
@@ -23,6 +24,7 @@ class BankCardListItem extends StatelessWidget {
     return RecordListTile(
       record: card.id == null ? null : SavedBank(card),
       icon: Icons.account_balance_outlined,
+      logoAsset: VenezuelanBank.fromCode(card.bankCode)?.logoAsset,
       title: title,
       subtitle: Text(
         [

@@ -17,80 +17,114 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     child: ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       children: [
-        Text('Organización', style: Theme.of(context).textTheme.titleMedium),
-        ListTile(
-          leading: const Icon(Icons.folder_outlined),
-          title: const Text('Categorías'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/settings/categories'),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Datos y almacenamiento',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        ListTile(
-          leading: const Icon(Icons.lock_outline),
-          title: const Text('Privacidad'),
-          subtitle: const Text(
-            'Consulta cómo se guardan y comparten tus datos.',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/settings/privacy'),
-        ),
-        const _BackupControls(),
-        const Divider(),
-        const _StorageUsage(),
-        const SizedBox(height: 16),
-        Text('Información', style: Theme.of(context).textTheme.titleMedium),
-        ListTile(
-          leading: const Icon(Icons.info_outline),
-          trailing: const Icon(Icons.chevron_right),
-          title: const Text('Acerca de MeloPego'),
-          subtitle: const Text('Tus datos, siempre a mano'),
-          onTap: () async {
-            final package = await PackageInfo.fromPlatform();
-            if (!context.mounted) return;
-            showDialog<void>(
-              context: context,
-              builder: (dialogContext) => AlertDialog(
-                title: const Text('MeloPego'),
-                scrollable: true,
-                content: Text(
-                  'Versión ${package.version}+${package.buildNumber}\n\n'
-                  'Tus datos, siempre a mano. Organiza y comparte información frecuente desde este dispositivo.\n\n'
-                  'Si desinstalas MeloPego o borras sus datos, puedes perder la información guardada.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => showLicensePage(
-                      context: dialogContext,
-                      applicationName: 'MeloPego',
-                      applicationVersion: package.version,
-                    ),
-                    child: const Text('Ver licencias'),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    child: const Text('Cerrar'),
-                  ),
-                ],
+        const _SettingsHeader('Organización'),
+        _SettingsGroup(
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              horizontalTitleGap: 12,
+              minLeadingWidth: 42,
+              leading: const _SettingsIcon(Icons.folder_outlined),
+              title: const Text('Categorías'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-            );
-          },
+              onTap: () => context.push('/settings/categories'),
+            ),
+          ],
         ),
-        const Divider(height: 1),
-        ListTile(
-          leading: const Icon(Icons.article_outlined),
-          title: const Text('Licencias de código abierto'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => showLicensePage(
-            context: context,
-            applicationName: 'MeloPego',
-            applicationVersion: '1.0.0',
-          ),
+        const SizedBox(height: 20),
+        const _SettingsHeader('Datos y almacenamiento'),
+        _SettingsGroup(
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              horizontalTitleGap: 12,
+              minLeadingWidth: 42,
+              leading: const _SettingsIcon(Icons.lock_outline),
+              title: const Text('Privacidad'),
+              subtitle: const Text(
+                'Consulta cómo se guardan y comparten tus datos.',
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              onTap: () => context.push('/settings/privacy'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        const _BackupControls(),
+        const SizedBox(height: 12),
+        const _SettingsGroup(children: [_StorageUsage()]),
+        const SizedBox(height: 20),
+        const _SettingsHeader('Información'),
+        _SettingsGroup(
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              horizontalTitleGap: 12,
+              minLeadingWidth: 42,
+              leading: const _SettingsIcon(Icons.info_outline),
+              title: const Text('Acerca de MeloPego'),
+              subtitle: const Text('Tus datos, siempre a mano'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              onTap: () async {
+                final package = await PackageInfo.fromPlatform();
+                if (!context.mounted) return;
+                showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('MeloPego'),
+                    scrollable: true,
+                    content: Text(
+                      'Versión ${package.version}+${package.buildNumber}\n\n'
+                      'Tus datos, siempre a mano. Organiza y comparte información frecuente desde este dispositivo.\n\n'
+                      'Si desinstalas MeloPego o borras sus datos, puedes perder la información guardada.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => showLicensePage(
+                          context: dialogContext,
+                          applicationName: 'MeloPego',
+                          applicationVersion: package.version,
+                        ),
+                        child: const Text('Ver licencias'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('Cerrar'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const Divider(height: 1, indent: 62, endIndent: 12),
+            ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              horizontalTitleGap: 12,
+              minLeadingWidth: 42,
+              leading: const _SettingsIcon(Icons.article_outlined),
+              title: const Text('Licencias de código abierto'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'MeloPego',
+                applicationVersion: '1.0.0',
+              ),
+            ),
+          ],
         ),
       ],
     ),
@@ -185,41 +219,67 @@ class _BackupControlsState extends State<_BackupControls> {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.enhanced_encryption_outlined),
-            title: Text('Respaldo y restauración'),
-            subtitle: Text(
-              'El archivo se cifra con una contraseña que solo tú conoces. MeloPego no la guarda.',
-            ),
-          ),
-          if (_busy) const LinearProgressIndicator(),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return _SettingsGroup(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FilledButton.icon(
-                onPressed: _busy ? null : _createBackup,
-                icon: const Icon(Icons.lock_outline),
-                label: const Text('Crear respaldo cifrado'),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SettingsIcon(Icons.enhanced_encryption_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Respaldo y restauración',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'El archivo se cifra con una contraseña que solo tú conoces. MeloPego no la guarda.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              TextButton.icon(
-                onPressed: _busy ? null : _restoreBackup,
-                icon: const Icon(Icons.restore),
-                label: const Text('Restaurar respaldo'),
+              if (_busy) ...[
+                const SizedBox(height: 14),
+                const LinearProgressIndicator(),
+              ],
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _createBackup,
+                    icon: const Icon(Icons.lock_outline, size: 18),
+                    label: const Text('Crear respaldo cifrado'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _restoreBackup,
+                    icon: const Icon(Icons.restore, size: 18),
+                    label: const Text('Restaurar respaldo'),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      ],
+    );
+  }
 }
 
 class _BackupPasswordDialog extends StatefulWidget {
@@ -275,12 +335,14 @@ class _BackupPasswordDialogState extends State<_BackupPasswordDialog> {
             ),
           ),
         ),
-        if (widget.confirm)
+        if (widget.confirm) ...[
+          const SizedBox(height: 12),
           TextField(
             controller: _confirmation,
             obscureText: _obscure,
             decoration: const InputDecoration(labelText: 'Repetir contraseña'),
           ),
+        ],
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -350,7 +412,10 @@ class _StorageUsageState extends State<_StorageUsage> {
   Widget build(BuildContext context) => FutureBuilder<int>(
     future: _size,
     builder: (context, snapshot) => ListTile(
-      leading: const Icon(Icons.storage_outlined),
+      contentPadding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      horizontalTitleGap: 12,
+      minLeadingWidth: 42,
+      leading: const _SettingsIcon(Icons.storage_outlined),
       title: const Text('Espacio utilizado'),
       subtitle: Text(
         snapshot.hasError
@@ -362,8 +427,71 @@ class _StorageUsageState extends State<_StorageUsage> {
       trailing: IconButton(
         tooltip: 'Actualizar medición',
         onPressed: () => setState(() => _size = _readSize()),
-        icon: const Icon(Icons.refresh),
+        icon: const Icon(Icons.refresh_rounded),
       ),
     ),
   );
+}
+
+class _SettingsHeader extends StatelessWidget {
+  const _SettingsHeader(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
+      child: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+}
+
+class _SettingsIcon extends StatelessWidget {
+  const _SettingsIcon(this.icon);
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, size: 20, color: colors.onPrimaryContainer),
+    );
+  }
 }

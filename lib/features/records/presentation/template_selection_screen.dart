@@ -75,39 +75,67 @@ class TemplateSelectionScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Nuevo registro')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+              child: Text(
+                'Elige qué quieres guardar.',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
             for (final template in _RecordTemplate.values) ...[
-              ListTile(
-                enabled: template.route != null,
-                onTap: template.route == null
-                    ? null
-                    : () => _open(context, template.route!),
-                leading: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(9),
+              Material(
+                color: colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(color: colors.outlineVariant),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  enabled: template.route != null,
+                  onTap: template.route == null
+                      ? null
+                      : () => _open(context, template.route!),
+                  contentPadding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                  horizontalTitleGap: 12,
+                  minVerticalPadding: 6,
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     child: Icon(
                       template.icon,
+                      size: 22,
                       color: colors.onPrimaryContainer,
                     ),
                   ),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  title: Text(
+                    template.title,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      template.route == null
+                          ? '${template.description}\nPróximamente'
+                          : template.description,
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                  ),
                 ),
-                trailing: const Icon(Icons.chevron_right),
-                title: Text(template.title, style: theme.textTheme.titleMedium),
-                subtitle: Text(
-                  template.route == null
-                      ? '${template.description}\nPróximamente'
-                      : template.description,
-                  style: TextStyle(color: colors.onSurfaceVariant),
-                ),
-                minVerticalPadding: 8,
               ),
               if (template != _RecordTemplate.values.last)
-                const Divider(height: 1),
+                const SizedBox(height: 12),
             ],
           ],
         ),

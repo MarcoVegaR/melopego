@@ -58,9 +58,11 @@ class DocumentsScreen extends StatelessWidget {
                       description: 'Guarda comprobantes e identificaciones en este dispositivo.',
                       action: create,
                     )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                       itemCount: docs.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 12),
                       itemBuilder: (context, index) => DocumentListTile(
                         store: store,
                         document: docs[index],
@@ -262,7 +264,8 @@ class _DocumentFormState extends State<DocumentForm> {
         key: _formKey,
         child: ListView(
           controller: _scroll,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             SegmentedButton<DocumentType>(
               segments: const [
@@ -280,7 +283,7 @@ class _DocumentFormState extends State<DocumentForm> {
                   ? null
                   : (value) => setState(() => _type = value.first),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             _buildFiles(context),
             const SizedBox(height: 24),
             Semantics(
@@ -292,7 +295,7 @@ class _DocumentFormState extends State<DocumentForm> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _alias,
               decoration: const InputDecoration(
@@ -403,89 +406,133 @@ class _DocumentFormState extends State<DocumentForm> {
     );
   }
 
-  Widget _buildFiles(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Semantics(
-        header: true,
-        child: Text('Archivos', style: Theme.of(context).textTheme.titleMedium),
+  Widget _buildFiles(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final existing = _original?.files.where(
+      (file) => !_removed.contains(file.path),
+    );
+    final total = (existing?.length ?? 0) + _pending.length;
+    final entries = [
+      ...?existing,
+      ..._pending.map(
+        (file) => DocumentFile(
+          path: file.path,
+          name: path.basename(file.path),
+          mimeType: '',
+          size: file.lengthSync(),
+        ),
       ),
-      const SizedBox(height: 4),
-      const Text('Añade al menos un archivo.'),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 4,
+    ];
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          OutlinedButton.icon(
-            onPressed: _saving ? null : () => _pick(),
-            icon: const Icon(Icons.attach_file),
-            label: const Text('Elegir archivos'),
+          Semantics(
+            header: true,
+            child: Text('Archivos', style: theme.textTheme.titleMedium),
           ),
-          if (_type == DocumentType.receipt)
-            OutlinedButton.icon(
-              onPressed: _saving ? null : () => _pick(camera: true),
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: const Text('Tomar foto'),
+          const SizedBox(height: 4),
+          Text(
+            'Añade al menos un archivo.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _saving ? null : () => _pick(),
+                icon: const Icon(Icons.attach_file_rounded, size: 19),
+                label: const Text('Elegir archivos'),
+              ),
+              if (_type == DocumentType.receipt)
+                OutlinedButton.icon(
+                  onPressed: _saving ? null : () => _pick(camera: true),
+                  icon: const Icon(Icons.photo_camera_outlined, size: 19),
+                  label: const Text('Tomar foto'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '$total de 10 archivos · máximo 25 MB por archivo',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          if (_fileError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(_fileError!, style: TextStyle(color: colors.error)),
+              ),
+            ),
+          for (final file in entries) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsetsDirectional.only(
+                start: 12,
+                top: 2,
+                bottom: 2,
+                end: 2,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    file.mimeType == 'application/pdf' ||
+                            path.extension(file.path).toLowerCase() == '.pdf'
+                        ? Icons.picture_as_pdf_outlined
+                        : Icons.image_outlined,
+                    size: 20,
+                    color: colors.onPrimaryContainer,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      file.name.isEmpty ? path.basename(file.path) : file.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    tooltip: 'Quitar archivo',
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() {
+                            if (_pending.any((f) => f.path == file.path)) {
+                              _pending.removeWhere((f) => f.path == file.path);
+                            } else {
+                              _removed.add(file.path);
+                            }
+                          }),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
-      const SizedBox(height: 8),
-      Text(
-        '${(_original?.files.where((f) => !_removed.contains(f.path)).length ?? 0) + _pending.length} de 10 archivos · máximo 25 MB por archivo',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-      if (_fileError != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              _fileError!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        ),
-      for (final file in [
-        ...?_original?.files.where((f) => !_removed.contains(f.path)),
-        ..._pending.map(
-          (f) => DocumentFile(
-            path: f.path,
-            name: path.basename(f.path),
-            mimeType: '',
-            size: f.lengthSync(),
-          ),
-        ),
-      ])
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            file.mimeType == 'application/pdf' ||
-                    path.extension(file.path).toLowerCase() == '.pdf'
-                ? Icons.picture_as_pdf_outlined
-                : Icons.image_outlined,
-          ),
-          title: Text(
-            file.name.isEmpty ? path.basename(file.path) : file.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: IconButton(
-            icon: const Icon(Icons.close),
-            tooltip: 'Quitar archivo',
-            onPressed: _saving
-                ? null
-                : () => setState(() {
-                    if (_pending.any((f) => f.path == file.path)) {
-                      _pending.removeWhere((f) => f.path == file.path);
-                    } else {
-                      _removed.add(file.path);
-                    }
-                  }),
-          ),
-        ),
-    ],
-  );
+    );
+  }
 }
 
 class DocumentScreen extends StatelessWidget {
@@ -515,6 +562,16 @@ class DocumentScreen extends StatelessWidget {
         );
       }
       final document = matches.first;
+      final rows = <(String, String)>[
+        if (document.documentDate case final date?)
+          ('Fecha', '${date.day}/${date.month}/${date.year}'),
+        if (document.amount case final amount?)
+          ('Monto', '$amount ${document.currency?.code ?? ''}'.trimRight()),
+        if (document.recipient case final recipient?)
+          ('Destinatario', recipient),
+        if (document.reference case final reference?) ('Referencia', reference),
+        if (document.note case final note?) ('Observaciones', note),
+      ];
       return Scaffold(
         appBar: AppBar(
           title: const Text('Documento'),
@@ -567,7 +624,7 @@ class DocumentScreen extends StatelessWidget {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             RecordDetailHeader(
               title: document.title,
@@ -580,36 +637,33 @@ class DocumentScreen extends StatelessWidget {
                   ? 'Comprobante de pago'
                   : 'Documento personal',
             ),
-            if (document.documentDate != null)
-              Text(
-                'Fecha: ${document.documentDate!.day}/${document.documentDate!.month}/${document.documentDate!.year}',
+            if (rows.isNotEmpty)
+              Card(
+                child: Column(
+                  children: [
+                    for (final (index, row) in rows.indexed) ...[
+                      if (index > 0)
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                      _DocumentInfoRow(label: row.$1, value: row.$2),
+                    ],
+                  ],
+                ),
               ),
-            if (document.amount != null)
-              Text(
-                'Monto: ${document.amount} ${document.currency?.code ?? ''}',
-              ),
-            if (document.recipient != null)
-              Text('Destinatario: ${document.recipient}'),
-            if (document.reference != null)
-              Text('Referencia: ${document.reference}'),
-            if (document.note != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(document.note!),
-              ),
+            if (rows.isNotEmpty && document.files.isNotEmpty)
+              const SizedBox(height: 16),
             for (final file in document.files) ...[
-              const SizedBox(height: 12),
               _DocumentFileView(
                 key: ValueKey(file.path),
                 file: file,
                 store: store,
               ),
+              const SizedBox(height: 12),
             ],
             if (document.files.length > 1)
               FilledButton.icon(
                 onPressed: () =>
                     shareDocumentFiles(context, store, document.files),
-                icon: const Icon(Icons.share),
+                icon: const Icon(Icons.share_outlined, size: 18),
                 label: const Text('Compartir todos los archivos'),
               ),
             RecordOrganizationSection(categoryId: document.categoryId),
@@ -618,6 +672,37 @@ class DocumentScreen extends StatelessWidget {
       );
     },
   );
+}
+
+class _DocumentInfoRow extends StatelessWidget {
+  const _DocumentInfoRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(height: 1.35),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DocumentFileView extends StatefulWidget {
@@ -647,42 +732,54 @@ class _DocumentFileViewState extends State<_DocumentFileView> {
         );
       }
       final file = snapshot.data;
+      final colors = Theme.of(context).colorScheme;
       if (file == null) {
-        return const Card(
-          child: ListTile(title: Text('Archivo no disponible')),
+        return Card(
+          child: ListTile(
+            leading: Icon(Icons.broken_image_outlined, color: colors.error),
+            title: const Text('Archivo no disponible'),
+          ),
         );
       }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.file.mimeType == 'application/pdf')
-            SizedBox(
-              height: 420,
-              child: PdfViewer.file(
-                file.path,
-                params: PdfViewerParams(
-                  errorBannerBuilder: (context, error, stack, document) =>
-                      const Center(child: Text('No se pudo mostrar el PDF.')),
-                ),
-              ),
-            )
-          else
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.file(
-                file,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stack) => const ListTile(
-                  title: Text('No se pudo mostrar la imagen.'),
-                ),
-              ),
+          Container(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: colors.outlineVariant),
             ),
+            clipBehavior: Clip.antiAlias,
+            child: widget.file.mimeType == 'application/pdf'
+                ? SizedBox(
+                    height: 420,
+                    child: PdfViewer.file(
+                      file.path,
+                      params: PdfViewerParams(
+                        errorBannerBuilder: (context, error, stack, document) =>
+                            const Center(
+                              child: Text('No se pudo mostrar el PDF.'),
+                            ),
+                      ),
+                    ),
+                  )
+                : Image.file(
+                    file,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stack) => const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text('No se pudo mostrar la imagen.'),
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 10),
           Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: FilledButton.icon(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.tonalIcon(
               onPressed: () =>
                   shareDocumentFiles(context, widget.store, [widget.file]),
-              icon: const Icon(Icons.share_outlined),
+              icon: const Icon(Icons.share_outlined, size: 18),
               label: const Text('Compartir archivo'),
             ),
           ),

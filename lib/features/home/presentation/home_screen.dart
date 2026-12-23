@@ -36,14 +36,8 @@ class HomeScreen extends StatelessWidget {
           automaticallyImplyLeading: false,
           title: Row(
             children: [
-              const ExcludeSemantics(
-                child: SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: FittedBox(child: _OrganizedCards()),
-                ),
-              ),
-              const SizedBox(width: 8),
+              const ExcludeSemantics(child: _BrandMark()),
+              const SizedBox(width: 10),
               const Flexible(
                 child: Text('MeloPego', overflow: TextOverflow.ellipsis),
               ),
@@ -56,7 +50,7 @@ class HomeScreen extends StatelessWidget {
         home: true,
         createAction: FilledButton.icon(
           onPressed: () => context.go('/records/new'),
-          icon: const Icon(Icons.add),
+          icon: const Icon(Icons.add_rounded),
           label: const Text('Nuevo registro'),
         ),
         documents: documents,
@@ -71,42 +65,45 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const _OrganizedCards(),
-                      const SizedBox(height: 28),
-                      Text(
-                        'Tus datos, siempre a mano',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineMedium,
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const _EmptyCardsArt(),
+                    const SizedBox(height: 28),
+                    Text(
+                      'Tus datos, siempre a mano',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Guarda datos de Pago Móvil, direcciones o textos para copiarlos y compartirlos cuando los necesites.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.5,
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Guarda datos de Pago Móvil, direcciones o textos para copiarlos y compartirlos cuando los necesites.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      FilledButton.icon(
+                    ),
+                    const SizedBox(height: 28),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FilledButton.icon(
                         onPressed: () => context.go('/records/new'),
-                        icon: const Icon(Icons.add),
+                        icon: const Icon(Icons.add_rounded),
                         label: const Text('Crear primer registro'),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -117,51 +114,93 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _OrganizedCards extends StatelessWidget {
-  const _OrganizedCards();
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    const radius = BorderRadius.all(Radius.circular(16));
-
-    return SizedBox(
-      width: 132,
-      height: 100,
-      child: Stack(
-        children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 16,
-            bottom: 16,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: radius,
-                border: Border.all(color: colors.outlineVariant),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 16,
-            left: 16,
-            right: 0,
-            bottom: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: radius,
-              ),
-              child: Icon(
-                Icons.snippet_folder_outlined,
-                size: 36,
-                color: colors.onPrimaryContainer,
-              ),
-            ),
-          ),
-        ],
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(
+        Icons.snippet_folder_outlined,
+        size: 20,
+        color: colors.onPrimaryContainer,
       ),
     );
   }
+}
+
+class _EmptyCardsArt extends StatelessWidget {
+  const _EmptyCardsArt();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final cardShape = BoxDecoration(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(28),
+      border: Border.all(color: colors.outlineVariant),
+    );
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 212,
+        height: 156,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              left: 24,
+              top: 18,
+              child: Transform.rotate(angle: -0.12, child: _card(cardShape)),
+            ),
+            Positioned(
+              right: 24,
+              top: 18,
+              child: Transform.rotate(angle: 0.12, child: _card(cardShape)),
+            ),
+            Container(
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(32),
+              ),
+              child: Icon(
+                Icons.snippet_folder_outlined,
+                size: 50,
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+            Positioned(
+              right: 28,
+              bottom: 10,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                child: Icon(
+                  Icons.content_copy_rounded,
+                  size: 16,
+                  color: colors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BoxDecoration decoration) =>
+      Container(width: 104, height: 104, decoration: decoration);
 }

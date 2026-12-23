@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/record_action_bar.dart';
 import '../../../core/widgets/record_field_tile.dart';
 import '../../../core/widgets/record_detail_header.dart';
 import '../../../core/widgets/records_read.dart';
@@ -141,25 +142,29 @@ class _AdditionalDetailState extends State<_AdditionalDetail> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             RecordDetailHeader(
               icon: additionalCardIcon(card),
+              logoAsset: card is PaymentCard ? card.method.logoAsset : null,
               title: card.title,
             ),
             Card(
               child: isText
                   ? Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(20),
                       child: Text(
                         card.content,
-                        style: theme.textTheme.bodyLarge,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          height: 1.55,
+                        ),
                       ),
                     )
                   : Column(
                       children: [
                         for (final (index, field) in fields.indexed) ...[
-                          if (index > 0) const Divider(height: 1),
+                          if (index > 0)
+                            const Divider(height: 1, indent: 16, endIndent: 16),
                           RecordFieldTile(
                             label: field.label,
                             value: field.value,
@@ -186,25 +191,11 @@ class _AdditionalDetailState extends State<_AdditionalDetail> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: OverflowBar(
-          spacing: 8,
-          overflowSpacing: 8,
-          alignment: MainAxisAlignment.end,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => copyRecordText(context, card.formattedText),
-              icon: const Icon(Icons.content_copy_outlined),
-              label: Text(isText ? 'Copiar' : 'Copiar todo'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => shareRecordText(context, card.formattedText),
-              icon: const Icon(Icons.share_outlined),
-              label: Text(isText ? 'Compartir' : 'Compartir todo'),
-            ),
-          ],
-        ),
+      bottomNavigationBar: RecordActionBar(
+        onCopy: () => copyRecordText(context, card.formattedText),
+        onShare: () => shareRecordText(context, card.formattedText),
+        copyLabel: isText ? 'Copiar' : 'Copiar todo',
+        shareLabel: isText ? 'Compartir' : 'Compartir todo',
       ),
     );
   }

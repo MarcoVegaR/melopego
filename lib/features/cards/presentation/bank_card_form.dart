@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/brand_logo.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/presentation/category_picker.dart';
 import '../data/bank_cards_store.dart';
@@ -172,7 +173,7 @@ class _BankCardFormState extends State<BankCardForm> {
                 ? AutovalidateMode.always
                 : AutovalidateMode.disabled,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -213,6 +214,18 @@ class _BankCardFormState extends State<BankCardForm> {
                         decoration: InputDecoration(
                           labelText: 'Banco',
                           errorText: field.errorText,
+                          prefixIcon: bank == null
+                              ? null
+                              : Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: BrandLogo(
+                                    assetPath: bank.logoAsset,
+                                    fallbackIcon:
+                                        Icons.account_balance_outlined,
+                                    size: 28,
+                                    borderRadius: 9,
+                                  ),
+                                ),
                           suffixIcon: const Icon(Icons.expand_more),
                         ),
                         child: Text(

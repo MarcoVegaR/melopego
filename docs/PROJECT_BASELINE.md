@@ -125,17 +125,25 @@ véase [la matriz de compatibilidad](BANK_CLIPBOARD_COMPATIBILITY.md).
 
 El tema claro Material 3 concentra los colores y estilos en
 `lib/app/theme/app_theme.dart`: violeta `#7C3AED`, violeta presionado
-`#6D28D9`, contenedor `#EDE9FE`, fondos `#FAFAFA` y blanco, y texto secundario
-`#62626C`, más oscuro que el de referencia para facilitar la lectura. Se usan
-bordes discretos, radios moderados, espaciado en múltiplos de 4 y tipografía
-del sistema. Los estados vacíos tienen una superficie desplazable con un icono
-violeta, un título y una explicación breve. El contraste calculado es 5,70:1
-para blanco sobre el violeta principal y 5,78:1 para texto secundario
-sobre el fondo general (objetivo mínimo de 4,5:1 para texto normal).
-El Inicio vacío usa una composición centrada de tarjetas superpuestas y una
-sola acción principal. El contenido puede desplazarse si el espacio o el tamaño
-de letra lo requieren. El selector usa filas Material con iconos y estado
-«Próximamente» legible; no anuncia navegación hacia pantallas sin implementar.
+`#6D28D9`, contenedor `#EDE9FE`, fondo general `#FAF8FC`, superficies blancas
+y texto secundario `#62596D`, más oscuro que el de referencia para facilitar la
+lectura. Se usan bordes discretos, radios de 14 a 20 según el componente,
+espaciado en múltiplos de 4 y tipografía del sistema. Los campos son blancos
+con borde suave; las tarjetas de registro, categorías, plantillas y ajustes
+comparten superficies blancas con borde fino, iconos sobre contenedor violeta y
+un único acento de color. Las acciones principales de creación y de detalle se
+presentan como botones anchos y alcanzables con una mano. Los estados vacíos
+tienen una superficie desplazable con un icono violeta, un título y una
+explicación breve. El contraste calculado es 5,70:1 para blanco sobre el
+violeta principal y 5,78:1 para texto secundario sobre el fondo general
+(objetivo mínimo de 4,5:1 para texto normal). El Inicio vacío usa una
+composición centrada de tarjetas superpuestas y una sola acción principal. El
+contenido puede desplazarse si el espacio o el tamaño de letra lo requieren.
+El selector usa filas Material con iconos y estado «Próximamente» legible; no
+anuncia navegación hacia pantallas sin implementar. `BrandLogo` muestra logos
+locales de bancos y medios de pago en listados, detalles y selectores, con un
+icono genérico como respaldo; los recursos viven en `assets/logos/` y su
+procedencia se documenta en `assets/logos/README.md`.
 
 ## Persistencia
 

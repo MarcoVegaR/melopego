@@ -178,7 +178,8 @@ class _AddressCardFormState extends State<AddressCardForm> {
                 ? AutovalidateMode.always
                 : AutovalidateMode.disabled,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -193,20 +194,18 @@ class _AddressCardFormState extends State<AddressCardForm> {
                           : choice;
                     }),
                   ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.place_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                    title: const Text('Identificación'),
-                  ),
+                  Text('Identificación', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 12),
                   _field('Alias (opcional)', _alias),
+                  const SizedBox(height: 8),
                   Text('Ubicación', style: theme.textTheme.titleMedium),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4, bottom: 16),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 16),
                     child: Text(
                       'Registra una dirección, un enlace de ubicación o ambos.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                   _field('Dirección completa', _address, lines: 3),

@@ -6,8 +6,8 @@ import '../../categories/presentation/category_picker.dart';
 import '../../documents/data/documents_store.dart';
 import '../domain/record_search.dart';
 import '../domain/saved_record.dart';
-import 'record_filters_sheet.dart';
 import 'record_create_bar.dart';
+import 'record_filters_sheet.dart';
 import 'saved_records_content.dart';
 
 class RecordSearchState extends ValueNotifier<RecordFilters> {
@@ -114,6 +114,7 @@ class _SearchableRecordsState extends State<SearchableRecords> {
     bool categoryLoading = false,
   }) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final home = widget.home;
     final active = query.trim().isNotEmpty || filters != noRecordFilters;
     final needsCategories =
@@ -176,15 +177,10 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       labelText: 'Buscar registros',
-                      enabledBorder: widget.records.isEmpty && !active
-                          ? OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                color: theme.colorScheme.outlineVariant,
-                              ),
-                            )
-                          : null,
-                      prefixIcon: const Icon(Icons.search),
+                      floatingLabelBehavior: FloatingLabelBehavior.never,
+                      filled: true,
+                      fillColor: colors.surface,
+                      prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: query.isEmpty
                           ? null
                           : IconButton(
@@ -193,8 +189,24 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                                 _backToTop();
                                 widget.search.query.clear();
                               },
-                              icon: const Icon(Icons.close),
+                              icon: const Icon(Icons.close_rounded),
                             ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: colors.outlineVariant),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: colors.outlineVariant),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(
+                          color: colors.primary,
+                          width: 1.4,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -205,6 +217,14 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                     1 => 'Filtros (1 activo)',
                     _ => 'Filtros ($count activos)',
                   },
+                  style: IconButton.styleFrom(
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
+                    fixedSize: const Size(54, 54),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
                   onPressed: () async {
                     final selected = await showRecordFilters(context, filters);
                     if (mounted && selected != null) _setFilters(selected);
@@ -213,9 +233,9 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                     child: Badge(
                       isLabelVisible: count > 0,
                       label: Text('$count'),
-                      backgroundColor: theme.colorScheme.primary,
-                      textColor: theme.colorScheme.onPrimary,
-                      child: const Icon(Icons.tune),
+                      backgroundColor: colors.primary,
+                      textColor: colors.onPrimary,
+                      child: const Icon(Icons.tune_rounded),
                     ),
                   ),
                 ),
@@ -229,57 +249,64 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                     controller: _scroll,
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     itemCount:
                         (hasHeader ? 1 : 0) +
                         (widget.records.isEmpty ? 1 : items.length),
                     separatorBuilder: (context, index) =>
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       if (index == 0 && hasHeader) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (count > 0)
-                              Wrap(
-                                spacing: 8,
-                                children: [
-                                  if (kind != null)
-                                    _chip(
-                                      kind.label,
-                                      () => _setFilters((
-                                        kind: null,
-                                        category: category,
-                                        favoritesOnly: filters.favoritesOnly,
-                                      )),
-                                    ),
-                                  if (category != null)
-                                    _chip(
-                                      category.id == null
-                                          ? 'Sin categoría'
-                                          : categories[category.id] ??
-                                                'Categoría',
-                                      () => _setFilters((
-                                        kind: kind,
-                                        category: null,
-                                        favoritesOnly: filters.favoritesOnly,
-                                      )),
-                                    ),
-                                  if (filters.favoritesOnly)
-                                    _chip(
-                                      'Solo favoritos',
-                                      () => _setFilters((
-                                        kind: kind,
-                                        category: category,
-                                        favoritesOnly: false,
-                                      )),
-                                      icon: Icons.star_outline,
-                                    ),
-                                ],
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    if (kind != null)
+                                      _chip(
+                                        kind.label,
+                                        () => _setFilters((
+                                          kind: null,
+                                          category: category,
+                                          favoritesOnly: filters.favoritesOnly,
+                                        )),
+                                      ),
+                                    if (category != null)
+                                      _chip(
+                                        category.id == null
+                                            ? 'Sin categoría'
+                                            : categories[category.id] ??
+                                                  'Categoría',
+                                        () => _setFilters((
+                                          kind: kind,
+                                          category: null,
+                                          favoritesOnly: filters.favoritesOnly,
+                                        )),
+                                      ),
+                                    if (filters.favoritesOnly)
+                                      _chip(
+                                        'Solo favoritos',
+                                        () => _setFilters((
+                                          kind: kind,
+                                          category: category,
+                                          favoritesOnly: false,
+                                        )),
+                                        icon: Icons.star_outline_rounded,
+                                      ),
+                                  ],
+                                ),
                               ),
                             if (categoryError) const CategoryRetry(),
                             if (waitingForCategories)
-                              const LinearProgressIndicator(),
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 8),
+                                child: LinearProgressIndicator(),
+                              ),
                             if (active &&
                                 !incompleteResults &&
                                 widget.records.isNotEmpty) ...[
@@ -290,32 +317,71 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                                   style: theme.textTheme.headlineSmall,
                                 ),
                               ),
+                              const SizedBox(height: 2),
                               Semantics(
                                 liveRegion: true,
                                 child: Text(
                                   records.length == 1
                                       ? '1 resultado'
                                       : '${records.length} resultados',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                               if (records.isEmpty) ...[
-                                const SizedBox(height: 16),
-                                Text(
-                                  'No encontramos registros',
-                                  style: theme.textTheme.titleLarge,
-                                ),
-                                const Text(
-                                  'Prueba con otra búsqueda o modifica los filtros.',
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    FocusManager.instance.primaryFocus
-                                        ?.unfocus();
-                                    widget.search.query.clear();
-                                    _setFilters(noRecordFilters);
-                                  },
-                                  child: const Text(
-                                    'Limpiar búsqueda y filtros',
+                                const SizedBox(height: 20),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(24),
+                                  decoration: BoxDecoration(
+                                    color: colors.surface,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: colors.outlineVariant,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.search_off_rounded,
+                                        color: colors.primary,
+                                        size: 28,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        'No encontramos registros',
+                                        style: theme.textTheme.titleLarge,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'Prueba con otra búsqueda o modifica los filtros.',
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      TextButton(
+                                        style: TextButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
+                                          ),
+                                        ),
+                                        onPressed: () {
+                                          FocusManager.instance.primaryFocus
+                                              ?.unfocus();
+                                          widget.search.query.clear();
+                                          _setFilters(noRecordFilters);
+                                        },
+                                        child: const Text(
+                                          'Limpiar búsqueda y filtros',
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -328,43 +394,13 @@ class _SearchableRecordsState extends State<SearchableRecords> {
                       }
                       final item = items[index - (hasHeader ? 1 : 0)];
                       if (item == 'Favoritos') {
-                        final colors = theme.colorScheme;
-                        return Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius: const BorderRadiusDirectional.only(
-                                topStart: Radius.circular(8),
-                                topEnd: Radius.circular(16),
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  'Favoritos',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: colors.onPrimaryContainer,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                        return _sectionHeader(
+                          'Favoritos',
+                          icon: Icons.star_rounded,
                         );
                       }
                       if (item is String) {
-                        return Semantics(
-                          header: true,
-                          child: Text(
-                            item,
-                            style: theme.textTheme.headlineSmall,
-                          ),
-                        );
+                        return _sectionHeader(item);
                       }
                       return tile(item as SavedRecord);
                     },
@@ -376,6 +412,30 @@ class _SearchableRecordsState extends State<SearchableRecords> {
       ),
     );
     return content;
+  }
+
+  Widget _sectionHeader(String label, {IconData? icon}) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(
+        top: icon == null && label == 'Mis registros' ? 8 : 4,
+      ),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 19, color: colors.primary),
+            const SizedBox(width: 6),
+          ],
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(label, style: theme.textTheme.titleLarge),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _chip(String label, VoidCallback remove, {IconData? icon}) =>

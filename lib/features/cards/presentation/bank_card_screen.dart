@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/record_action_bar.dart';
 import '../../../core/widgets/record_field_tile.dart';
 import '../../../core/widgets/record_detail_header.dart';
 import '../../../core/widgets/text_actions.dart';
@@ -8,6 +9,7 @@ import '../../records/domain/saved_record.dart';
 import '../../records/presentation/record_organization.dart';
 import '../data/bank_cards_store.dart';
 import '../domain/bank_card.dart';
+import '../domain/venezuelan_bank.dart';
 import '../domain/bank_card_text.dart';
 import 'bank_card_form.dart';
 import 'bank_cards_content.dart';
@@ -126,10 +128,11 @@ class _BankCardDetailState extends State<_BankCardDetail> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             RecordDetailHeader(
               icon: Icons.account_balance_outlined,
+              logoAsset: VenezuelanBank.fromCode(card.bankCode)?.logoAsset,
               title: card.title,
               subtitle: card.paymentMethods,
             ),
@@ -137,7 +140,8 @@ class _BankCardDetailState extends State<_BankCardDetail> {
               child: Column(
                 children: [
                   for (final (index, field) in rows.indexed) ...[
-                    if (index > 0) const Divider(height: 1),
+                    if (index > 0)
+                      const Divider(height: 1, indent: 16, endIndent: 16),
                     RecordFieldTile(
                       label: field.label,
                       value: field.copy,
@@ -151,27 +155,9 @@ class _BankCardDetailState extends State<_BankCardDetail> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: OverflowBar(
-          spacing: 8,
-          overflowSpacing: 8,
-          alignment: MainAxisAlignment.end,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () =>
-                  copyRecordText(context, formatBankCardText(card)),
-              icon: const Icon(Icons.content_copy_outlined),
-              label: const Text('Copiar todo'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () =>
-                  shareRecordText(context, formatBankCardText(card)),
-              icon: const Icon(Icons.share_outlined),
-              label: const Text('Compartir todo'),
-            ),
-          ],
-        ),
+      bottomNavigationBar: RecordActionBar(
+        onCopy: () => copyRecordText(context, formatBankCardText(card)),
+        onShare: () => shareRecordText(context, formatBankCardText(card)),
       ),
     );
   }

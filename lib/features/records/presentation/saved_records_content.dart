@@ -142,6 +142,7 @@ class SavedRecordTile extends StatelessWidget {
     SavedAdditional(:final card) => RecordListTile(
       record: record,
       icon: additionalCardIcon(card),
+      logoAsset: card is PaymentCard ? card.method.logoAsset : null,
       title: card.title,
       subtitle: card is TextCard
           ? Column(
@@ -284,12 +285,26 @@ class _DocumentListTileState extends State<DocumentListTile> {
         fileActions: snapshot.connectionState != ConnectionState.done || missing
             ? null
             : Align(
-                alignment: AlignmentDirectional.centerEnd,
+                alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
                   style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context)
                         .colorScheme
                         .onSurfaceVariant,
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    textStyle: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                   onPressed: () =>
                       shareDocumentFiles(context, widget.store, document.files),
